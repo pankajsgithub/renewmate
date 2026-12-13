@@ -1,15 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
+import Constants from 'expo-constants';
 import { Alert, Platform } from 'react-native';
 import type { Reminder } from '../types/reminder';
+import {
+  getDesiredNotificationIdentifiers,
+  isValidRenewMateNotificationData,
+  NOTIFICATION_SOURCE,
+  TEST_NOTIFICATION_IDENTIFIER,
+} from './reminderNotificationUtils';
 
 const NOTIFICATION_CHANNEL_ID = 'renewmate-reminders';
 const PERMISSION_PROMPTED_KEY = '@renewmate/notificationPermissionPrompted';
-const NOTIFICATION_SOURCE = 'renewmate';
-const REMINDER_DAYS_BEFORE = [30, 15, 7, 3, 1] as const;
 
 let reconciliationQueue: Promise<void> = Promise.resolve();
+let androidChannelCreated = false;
+
+function isExpoGoAndroidRuntime(): boolean {
+  return Platform.OS === 'android' && Constants.appOwnership === 'expo';
+}
 
 export function configureNotifications() {
   Notifications.setNotificationHandler({
@@ -27,19 +37,32 @@ export async function createNotificationChannel(): Promise<void> {
     return;
   }
 
-  await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
-    name: 'Renewal reminders',
-    description: 'Upcoming renewal reminders from RenewMate',
-    importance: AndroidImportance.HIGH,
-  });
+  if (isExpoGoAndroidRuntime()) {
+    throw new Error(
+      'This Expo Go version cannot create Android notification channels. Install an Android development build to enable reminder notifications.',
+    );
+  }
+
+  if (androidChannelCreated) {
+    return;
+  }
+
+  try {
+    await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
+      name: 'Renewal reminders',
+      description: 'Upcoming renewal reminders from RenewMate',
+      importance: AndroidImportance.HIGH,
+    });
+    androidChannelCreated = true;
+  } catch (error) {
+    throw new Error(
+      `Notification channel setup failed: ${error instanceof Error ? error.message : 'Unknown Android notification error'}`,
+    );
+  }
 }
 
 export async function ensureNotificationPermission(): Promise<boolean> {
-  try {
-    await createNotificationChannel();
-  } catch {
-    return false;
-  }
+  await createNotificationChannel();
 
   let existingPermission: Notifications.NotificationPermissionsStatus;
   try {
@@ -95,21 +118,13 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   });
 }
 
-function isRenewMateNotification(
+function isRenewMateReminderNotification(
   notification: Notifications.NotificationRequest,
 ): boolean {
-  return notification.content.data?.source === NOTIFICATION_SOURCE;
-}
-
-function getNotificationIdentifier(reminderId: string, daysBefore: number): string {
-  return `renewmate-${reminderId}-${daysBefore}`;
-}
-
-function getNotificationDate(expiryDate: Date, daysBefore: number): Date {
-  const notificationDate = new Date(expiryDate);
-  notificationDate.setDate(notificationDate.getDate() - daysBefore);
-  notificationDate.setHours(9, 0, 0, 0);
-  return notificationDate;
+  return (
+    isValidRenewMateNotificationData(notification.content.data) &&
+    notification.content.data.reminderId !== 'development-test'
+  );
 }
 
 async function reconcileNotificationsNow(reminders: Reminder[]): Promise<void> {
@@ -119,50 +134,38 @@ async function reconcileNotificationsNow(reminders: Reminder[]): Promise<void> {
   }
 
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  const desiredIdentifiers = new Set<string>();
-  const now = new Date();
-
-  for (const reminder of reminders) {
-    const { id: reminderId, expiryDate } = reminder;
-
-    for (const daysBefore of REMINDER_DAYS_BEFORE) {
-      const notificationDate = getNotificationDate(expiryDate, daysBefore);
-
-      if (notificationDate <= now) {
-        continue;
-      }
-
-      const identifier = getNotificationIdentifier(reminder.id, daysBefore);
-      desiredIdentifiers.add(identifier);
-
-      await Notifications.scheduleNotificationAsync({
-        identifier,
-        content: {
-          title: 'RenewMate - Upcoming Renewal',
-          body: `Your ${reminder.title} expires in ${daysBefore} days.`,
-          data: {
-            source: NOTIFICATION_SOURCE,
-            reminderId,
-            daysBefore,
-          },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: 10,
-          repeats: false,
-        },
-      });
-    }
-  }
 
   await Promise.all(
     scheduled
-      .filter(isRenewMateNotification)
-      .filter((notification) => !desiredIdentifiers.has(notification.identifier))
+      .filter(isRenewMateReminderNotification)
       .map((notification) =>
         Notifications.cancelScheduledNotificationAsync(notification.identifier),
       ),
   );
+
+  const { schedules } = getDesiredNotificationIdentifiers(reminders);
+
+  for (const schedule of schedules) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: schedule.identifier,
+      content: {
+        title: 'RenewMate - Upcoming Renewal',
+        body: `Your ${schedule.reminder.title} expires in ${schedule.daysBefore} days.`,
+        data: {
+          source: NOTIFICATION_SOURCE,
+          reminderId: schedule.reminder.id,
+          daysBefore: schedule.daysBefore,
+        },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: schedule.notificationDate,
+        ...(Platform.OS === 'android'
+          ? { channelId: NOTIFICATION_CHANNEL_ID }
+          : {}),
+      },
+    });
+  }
 }
 
 export function reconcileReminderNotifications(reminders: Reminder[]): Promise<void> {
@@ -180,14 +183,14 @@ export async function scheduleTestNotification(): Promise<void> {
 
   try {
     await Notifications.cancelScheduledNotificationAsync(
-      'renewmate-development-test',
+      TEST_NOTIFICATION_IDENTIFIER,
     );
   } catch {
     // Scheduling can continue even if an old test identifier is not present.
   }
 
   await Notifications.scheduleNotificationAsync({
-    identifier: 'renewmate-development-test',
+    identifier: TEST_NOTIFICATION_IDENTIFIER,
     content: {
       title: 'RenewMate - Test Notification',
       body: 'Your RenewMate notification setup is working.',

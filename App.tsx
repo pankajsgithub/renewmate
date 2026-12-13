@@ -17,6 +17,7 @@ import {
   scheduleTestNotification,
 } from './src/services/reminderNotifications';
 import { loadReminders, saveReminders } from './src/services/reminderStorage';
+import { isValidRenewMateNotificationData } from './src/services/reminderNotificationUtils';
 import type { Reminder } from './src/types/reminder';
 
 export default function App() {
@@ -56,14 +57,14 @@ export default function App() {
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const data = response.notification.request.content.data;
-        if (data?.source === 'renewmate') {
+        if (isValidRenewMateNotificationData(data)) {
           setScreen('dashboard');
         }
       },
     );
 
     void Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response?.notification.request.content.data?.source === 'renewmate') {
+      if (isValidRenewMateNotificationData(response?.notification.request.content.data)) {
         setScreen('dashboard');
       }
     });
@@ -91,10 +92,12 @@ export default function App() {
       await saveReminders(nextReminders);
       setReminders(nextReminders);
       setScreen('dashboard');
-      await reconcileReminderNotifications(nextReminders).catch(() => {
+      await reconcileReminderNotifications(nextReminders).catch((error) => {
         Alert.alert(
           'Reminder saved without notifications',
-          'The reminder was saved, but notifications could not be scheduled.',
+          error instanceof Error
+            ? error.message
+            : 'The reminder was saved, but notifications could not be scheduled.',
         );
       });
     } catch {
