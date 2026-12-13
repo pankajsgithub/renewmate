@@ -1,16 +1,81 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import AddReminderScreen from './src/components/AddReminderScreen';
+import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import type { Reminder } from './src/types/reminder';
 
 export default function App() {
   const [screen, setScreen] = useState<'dashboard' | 'add'>('dashboard');
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [storageReadFailed, setStorageReadFailed] = useState(false);
 
-  const handleSaveReminder = (reminder: Reminder) => {
-    setReminders((current) => [reminder, ...current]);
-    setScreen('dashboard');
+  const loadSavedReminders = async () => {
+    setIsLoading(true);
+    setStorageReadFailed(false);
+
+    try {
+      const savedReminders = await loadReminders();
+      setReminders(savedReminders);
+    } catch (error) {
+      setStorageReadFailed(true);
+      setReminders([]);
+      Alert.alert(
+        'Could not load reminders',
+        error instanceof Error
+          ? error.message
+          : 'Please try again. Your saved reminders were not changed.',
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadSavedReminders();
+  }, []);
+
+  const handleSaveReminder = async (reminder: Reminder) => {
+    if (storageReadFailed) {
+      Alert.alert(
+        'Reminders are unavailable',
+        'Retry loading saved reminders before adding a new one.',
+      );
+      return;
+    }
+
+    const nextReminders = [reminder, ...reminders];
+
+    try {
+      await saveReminders(nextReminders);
+      setReminders(nextReminders);
+      setScreen('dashboard');
+    } catch {
+      Alert.alert(
+        'Could not save reminder',
+        'The reminder was not saved. Please check device storage and try again.',
+      );
+    }
+  };
+
+  const openAddReminder = () => {
+    if (storageReadFailed) {
+      Alert.alert(
+        'Reminders are unavailable',
+        'Retry loading saved reminders before adding a new one.',
+      );
+      return;
+    }
+    setScreen('add');
   };
 
   if (screen === 'add') {
@@ -22,6 +87,16 @@ export default function App() {
           onSave={handleSaveReminder}
         />
       </>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingScreen}>
+        <StatusBar style="auto" />
+        <ActivityIndicator size="large" color="#345A50" />
+        <Text style={styles.loadingText}>Loading your reminders…</Text>
+      </View>
     );
   }
 
@@ -61,6 +136,21 @@ export default function App() {
           </Text>
         </View>
 
+        {storageReadFailed ? (
+          <View style={styles.storageErrorBanner}>
+            <Text style={styles.storageErrorText}>
+              Saved reminders could not be loaded. New reminders are paused until loading succeeds.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void loadSavedReminders()}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.addButtonPressed]}
+            >
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <View style={styles.summary}>
           <SummaryCard label="TOTAL" value={String(reminders.length)} tone="ink" />
           <SummaryCard label="UPCOMING" value={String(upcomingCount)} tone="green" />
@@ -74,7 +164,7 @@ export default function App() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Add reminder"
-                onPress={() => setScreen('add')}
+                onPress={openAddReminder}
                 style={({ pressed }) => [styles.sectionAddButton, pressed && styles.addButtonPressed]}
               >
                 <Text style={styles.sectionAddText}>+ Add</Text>
@@ -105,7 +195,7 @@ export default function App() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setScreen('add')}
+              onPress={openAddReminder}
               style={({ pressed }) => [
                 styles.addButton,
                 pressed && styles.addButtonPressed,
@@ -512,6 +602,46 @@ const styles = StyleSheet.create({
   reminderDate: {
     color: '#C76D55',
     fontSize: 11,
+    fontWeight: '700',
+  },
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: '#F5F7F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    color: '#738078',
+    fontSize: 14,
+    marginTop: 12,
+  },
+  storageErrorBanner: {
+    backgroundColor: '#FFF7F3',
+    borderWidth: 1,
+    borderColor: '#EBCDBF',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 20,
+  },
+  storageErrorText: {
+    color: '#8A5747',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    minHeight: 36,
+    borderRadius: 6,
+    backgroundColor: '#D8785F',
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: '700',
   },
 });
