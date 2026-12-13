@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { scheduleTestNotification } from '../../services/reminderNotifications';
 import type { Reminder } from '../../types/reminder';
