@@ -1,9 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Text, View } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import AddReminderScreen from './src/components/AddReminderScreen';
 import DashboardScreen from './src/components/Dashboard/DashboardScreen';
+import LoadingScreen from './src/components/LoadingScreen';
 import {
   configureNotifications,
   reconcileReminderNotifications,
@@ -227,19 +228,8 @@ export default function App() {
   }
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#F5F7F2', alignItems: 'center', justifyContent: 'center' }}>
-        <StatusBar style="auto" />
-        <ActivityIndicator size="large" color="#345A50" />
-        <Text style={{ color: '#738078', fontSize: 14, marginTop: 12 }}>Loading your reminders…</Text>
-      </View>
-    );
+    return <LoadingScreen />;
   }
-
-  const reminderStates = getReminderStates(reminders);
-  const upcomingCount = reminderStates.upcomingCount;
-  const overdueCount = reminderStates.overdueCount;
-  const completedCount = reminderStates.completedCount;
 
   const reminderStates = getReminderStates(reminders);
 
