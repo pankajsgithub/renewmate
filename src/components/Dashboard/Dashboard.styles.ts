@@ -1,6 +1,43 @@
 import { StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
+
+  fixedContent: {
+    flexShrink: 0,
+    paddingHorizontal: 20,
+    paddingTop: 38,
+  },
+  listScroll: {
+    flex: 1,
+  },
+  listScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+  },
+  emptyScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+  },
+  reminderSummary: {
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  reminderPressed: {
+    backgroundColor: '#F8FAF6',
+  },
+  reminderExpanded: {
+    borderTopWidth: 1,
+    borderTopColor: '#EDF0EB',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+  },
+
   screen: {
     flex: 1,
     backgroundColor: '#F5F7F2',
