@@ -22,6 +22,7 @@ import {
 interface AddReminderScreenProps {
   onCancel: () => void;
   onSave: (reminder: Reminder) => void;
+  initialReminder?: Reminder;
 }
 
 interface FormErrors {
@@ -49,11 +50,12 @@ function isPastDate(date: Date) {
 export default function AddReminderScreen({
   onCancel,
   onSave,
+  initialReminder,
 }: AddReminderScreenProps) {
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<ReminderCategory | null>(null);
-  const [expiryDate, setExpiryDate] = useState<Date | null>(null);
-  const [notes, setNotes] = useState('');
+  const [title, setTitle] = useState(initialReminder?.title ?? '');
+  const [category, setCategory] = useState<ReminderCategory | null>(initialReminder?.category ?? null);
+  const [expiryDate, setExpiryDate] = useState<Date | null>(initialReminder?.expiryDate ?? null);
+  const [notes, setNotes] = useState(initialReminder?.notes ?? '');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -106,11 +108,12 @@ export default function AddReminderScreen({
     }
 
     onSave({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: initialReminder?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       title: title.trim(),
       category,
       expiryDate,
       notes: notes.trim() || undefined,
+      ...(initialReminder?.completed ? { completed: true } : {}),
     });
   };
 
@@ -131,8 +134,8 @@ export default function AddReminderScreen({
             <Text style={styles.backButtonText}>‹</Text>
           </Pressable>
           <View>
-            <Text style={styles.eyebrow}>NEW REMINDER</Text>
-            <Text style={styles.headerTitle}>Add a reminder</Text>
+            <Text style={styles.eyebrow}>{initialReminder ? 'EDIT REMINDER' : 'NEW REMINDER'}</Text>
+            <Text style={styles.headerTitle}>{initialReminder ? 'Edit reminder' : 'Add a reminder'}</Text>
           </View>
         </View>
 
@@ -227,7 +230,7 @@ export default function AddReminderScreen({
             onPress={handleSave}
             style={({ pressed }) => [styles.saveButton, pressed && styles.savePressed]}
           >
-            <Text style={styles.saveButtonText}>Save Reminder</Text>
+            <Text style={styles.saveButtonText}>{initialReminder ? 'Save Changes' : 'Save Reminder'}</Text>
           </Pressable>
         </View>
       </ScrollView>

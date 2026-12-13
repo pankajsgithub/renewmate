@@ -29,6 +29,9 @@ export function getDesiredNotificationIdentifiers(reminders: Reminder[], now = n
   }[] = [];
 
   for (const reminder of reminders) {
+    if (reminder.completed) {
+      continue;
+    }
     if (Number.isNaN(reminder.expiryDate.getTime())) {
       continue;
     }

@@ -247,3 +247,18 @@ export async function scheduleTestNotification(): Promise<void> {
     },
   });
 }
+
+export async function cancelNotificationsForReminder(reminderId: string): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const matching = scheduled.filter((notification) =>
+    isValidRenewMateNotificationData(notification.content.data) &&
+    notification.content.data.reminderId !== 'development-test' &&
+    notification.content.data.reminderId === reminderId
+  );
+
+  await Promise.all(
+    matching.map((notification) =>
+      Notifications.cancelScheduledNotificationAsync(notification.identifier)
+    ),
+  );
+}

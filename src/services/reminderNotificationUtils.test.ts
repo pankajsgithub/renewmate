@@ -129,6 +129,12 @@ test('permission denial does not prevent reminder save eligibility', () => {
   assert.equal(reminderCanBeSaved, true);
 });
 
+test('completed reminders produce no notification schedules', () => {
+  const completedReminder = { ...reminder, completed: true };
+  const result = getDesiredNotificationIdentifiers([completedReminder], new Date(2026, 0, 1, 8, 0, 0));
+  assert.equal(result.schedules.length, 0);
+});
+
 test('development test notification is neither reconciled nor cancelled', () => {
   const now = new Date(2026, 0, 1, 8, 0, 0);
   const { schedules } = getDesiredNotificationIdentifiers([reminder], now);

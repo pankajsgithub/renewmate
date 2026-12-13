@@ -15,14 +15,23 @@ import {
   configureNotifications,
   reconcileReminderNotifications,
   scheduleTestNotification,
+  cancelNotificationsForReminder,
 } from './src/services/reminderNotifications';
+import {
+  completeReminder,
+  createReminder,
+  deleteReminder,
+  getReminderStates,
+  updateReminder,
+} from './src/services/reminderManagement';
 import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import { isValidRenewMateNotificationData } from './src/services/reminderNotificationUtils';
 import type { Reminder } from './src/types/reminder';
 
 export default function App() {
-  const [screen, setScreen] = useState<'dashboard' | 'add'>('dashboard');
+  const [screen, setScreen] = useState<'dashboard' | 'add' | 'edit'>('dashboard');
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [storageReadFailed, setStorageReadFailed] = useState(false);
 
@@ -101,13 +110,19 @@ export default function App() {
       return;
     }
 
-    const nextReminders = [reminder, ...reminders];
+    const nextReminders = screen === 'edit'
+      ? updateReminder(reminders, reminder)
+      : createReminder(reminders, reminder);
 
     try {
       await saveReminders(nextReminders);
       setReminders(nextReminders);
       setScreen('dashboard');
+      setEditingReminder(null);
       try {
+        if (screen === 'edit') {
+          await cancelNotificationsForReminder(reminder.id);
+        }
         const notificationResult = await reconcileReminderNotifications(nextReminders);
         if (notificationResult.failedCount > 0) {
           Alert.alert(
@@ -139,16 +154,62 @@ export default function App() {
       );
       return;
     }
+    setEditingReminder(null);
     setScreen('add');
   };
 
-  if (screen === 'add') {
+  const openEditReminder = (reminder: Reminder) => {
+    setEditingReminder(reminder);
+    setScreen('edit');
+  };
+
+  const confirmDeleteReminder = (reminder: Reminder) => {
+    Alert.alert(
+      'Delete reminder?',
+      `Remove ${reminder.title} and cancel its pending notifications?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            const nextReminders = deleteReminder(reminders, reminder.id);
+            try {
+              await saveReminders(nextReminders);
+              await cancelNotificationsForReminder(reminder.id);
+              setReminders(nextReminders);
+            } catch {
+              Alert.alert('Could not delete reminder', 'Please try again.');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const markReminderCompleted = async (reminder: Reminder) => {
+    const nextReminders = completeReminder(reminders, reminder.id);
+    try {
+      await saveReminders(nextReminders);
+      await cancelNotificationsForReminder(reminder.id);
+      setReminders(nextReminders);
+    } catch {
+      Alert.alert('Could not complete reminder', 'Please try again.');
+    }
+  };
+
+  if (screen === 'add' || (screen === 'edit' && editingReminder)) {
     return (
       <>
         <StatusBar style="auto" />
         <AddReminderScreen
-          onCancel={() => setScreen('dashboard')}
+          key={screen === 'edit' ? editingReminder?.id : 'new-reminder'}
+          onCancel={() => {
+            setEditingReminder(null);
+            setScreen('dashboard');
+          }}
           onSave={handleSaveReminder}
+          initialReminder={screen === 'edit' ? editingReminder ?? undefined : undefined}
         />
       </>
     );
@@ -164,10 +225,10 @@ export default function App() {
     );
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const upcomingCount = reminders.filter((reminder) => reminder.expiryDate >= today).length;
-  const overdueCount = reminders.length - upcomingCount;
+  const reminderStates = getReminderStates(reminders);
+  const upcomingCount = reminderStates.upcomingCount;
+  const overdueCount = reminderStates.overdueCount;
+  const completedCount = reminderStates.completedCount;
 
   return (
     <View style={styles.screen}>
@@ -219,6 +280,7 @@ export default function App() {
           <SummaryCard label="TOTAL" value={String(reminders.length)} tone="ink" />
           <SummaryCard label="UPCOMING" value={String(upcomingCount)} tone="green" />
           <SummaryCard label="OVERDUE" value={String(overdueCount)} tone="coral" />
+          <SummaryCard label="COMPLETED" value={String(completedCount)} tone="ink" />
         </View>
 
         <View style={styles.sectionHeading}>
@@ -274,7 +336,13 @@ export default function App() {
           <View style={styles.reminderList}>
             {reminders.map((reminder) => (
               <View key={reminder.id} style={styles.reminderItem}>
-                <View style={styles.reminderIndicator} />
+                <View
+                  style={[
+                    styles.reminderIndicator,
+                    reminder.completed && styles.completedIndicator,
+                    !reminder.completed && reminder.expiryDate < new Date() && styles.overdueIndicator,
+                  ]}
+                />
                 <View style={styles.reminderDetails}>
                   <Text style={styles.reminderTitle}>{reminder.title}</Text>
                   <Text style={styles.reminderMeta}>{reminder.category}</Text>
@@ -284,13 +352,35 @@ export default function App() {
                     </Text>
                   ) : null}
                 </View>
-                <Text style={styles.reminderDate}>
-                  {new Intl.DateTimeFormat('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  }).format(reminder.expiryDate)}
-                </Text>
+                <View style={styles.reminderSide}>
+                  <Text style={styles.reminderDate}>
+                    {new Intl.DateTimeFormat('en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    }).format(reminder.expiryDate)}
+                  </Text>
+                  <Text style={styles.reminderState}>
+                    {reminder.completed
+                      ? 'COMPLETED'
+                      : reminder.expiryDate < new Date()
+                        ? 'OVERDUE'
+                        : 'UPCOMING'}
+                  </Text>
+                  <View style={styles.reminderActions}>
+                    <Pressable accessibilityRole="button" onPress={() => openEditReminder(reminder)} style={styles.reminderAction}>
+                      <Text style={styles.reminderActionText}>Edit</Text>
+                    </Pressable>
+                    {!reminder.completed ? (
+                      <Pressable accessibilityRole="button" onPress={() => void markReminderCompleted(reminder)} style={styles.reminderAction}>
+                        <Text style={styles.reminderActionText}>Complete</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable accessibilityRole="button" onPress={() => confirmDeleteReminder(reminder)} style={styles.reminderAction}>
+                      <Text style={[styles.reminderActionText, styles.deleteActionText]}>Delete</Text>
+                    </Pressable>
+                  </View>
+                </View>
               </View>
             ))}
           </View>
@@ -670,6 +760,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
     marginRight: 11,
   },
+  completedIndicator: {
+    backgroundColor: '#668078',
+  },
+  overdueIndicator: {
+    backgroundColor: '#C76D55',
+  },
   reminderDetails: {
     flex: 1,
     paddingRight: 8,
@@ -749,5 +845,33 @@ const styles = StyleSheet.create({
     color: '#01579B',
     fontSize: 14,
     fontWeight: '700',
+  },
+  reminderSide: {
+    width: 126,
+    alignItems: 'flex-end',
+  },
+  reminderState: {
+    color: '#668078',
+    fontSize: 9,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+  reminderActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 7,
+    marginTop: 8,
+  },
+  reminderAction: {
+    paddingVertical: 3,
+  },
+  reminderActionText: {
+    color: '#345A50',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  deleteActionText: {
+    color: '#C76D55',
   },
 });

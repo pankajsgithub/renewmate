@@ -15,4 +15,5 @@ export interface Reminder {
   category: ReminderCategory;
   expiryDate: Date;
   notes?: string;
+  completed?: boolean;
 }

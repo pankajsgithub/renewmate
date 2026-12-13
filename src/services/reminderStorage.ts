@@ -13,6 +13,7 @@ interface StoredReminder {
   category: ReminderCategory;
   expiryDate: string;
   notes?: string;
+  completed?: boolean;
 }
 
 function isReminderCategory(value: unknown): value is ReminderCategory {
@@ -40,7 +41,8 @@ function isValidStoredReminder(value: unknown): value is StoredReminder {
     isReminderCategory(reminder.category) &&
     expiryDate !== null &&
     !Number.isNaN(expiryDate.getTime()) &&
-    (reminder.notes === undefined || typeof reminder.notes === 'string')
+    (reminder.notes === undefined || typeof reminder.notes === 'string') &&
+    (reminder.completed === undefined || typeof reminder.completed === 'boolean')
   );
 }
 
@@ -51,6 +53,7 @@ export async function saveReminders(reminders: Reminder[]): Promise<void> {
     category: reminder.category,
     expiryDate: reminder.expiryDate.toISOString(),
     ...(reminder.notes ? { notes: reminder.notes } : {}),
+    ...(reminder.completed ? { completed: true } : {}),
   }));
 
   await AsyncStorage.setItem(
@@ -85,5 +88,6 @@ export async function loadReminders(): Promise<Reminder[]> {
       category: reminder.category,
       expiryDate: new Date(reminder.expiryDate),
       ...(reminder.notes ? { notes: reminder.notes } : {}),
+      ...(reminder.completed ? { completed: true } : {}),
     }));
 }
