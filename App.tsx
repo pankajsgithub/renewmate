@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,6 +11,11 @@ import {
   View,
 } from 'react-native';
 import AddReminderScreen from './src/components/AddReminderScreen';
+import {
+  configureNotifications,
+  reconcileReminderNotifications,
+  scheduleTestNotification,
+} from './src/services/reminderNotifications';
 import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import type { Reminder } from './src/types/reminder';
 
@@ -26,6 +32,7 @@ export default function App() {
     try {
       const savedReminders = await loadReminders();
       setReminders(savedReminders);
+      await reconcileReminderNotifications(savedReminders).catch(() => undefined);
     } catch (error) {
       setStorageReadFailed(true);
       setReminders([]);
@@ -41,7 +48,32 @@ export default function App() {
   };
 
   useEffect(() => {
+    configureNotifications();
+
+    const receivedSubscription = Notifications.addNotificationReceivedListener(
+      (_notification) => undefined,
+    );
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+        if (data?.source === 'renewmate') {
+          setScreen('dashboard');
+        }
+      },
+    );
+
+    void Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response?.notification.request.content.data?.source === 'renewmate') {
+        setScreen('dashboard');
+      }
+    });
+
     void loadSavedReminders();
+
+    return () => {
+      receivedSubscription.remove();
+      responseSubscription.remove();
+    };
   }, []);
 
   const handleSaveReminder = async (reminder: Reminder) => {
@@ -59,6 +91,12 @@ export default function App() {
       await saveReminders(nextReminders);
       setReminders(nextReminders);
       setScreen('dashboard');
+      await reconcileReminderNotifications(nextReminders).catch(() => {
+        Alert.alert(
+          'Reminder saved without notifications',
+          'The reminder was saved, but notifications could not be scheduled.',
+        );
+      });
     } catch {
       Alert.alert(
         'Could not save reminder',
@@ -231,6 +269,34 @@ export default function App() {
             ))}
           </View>
         )}
+
+        {__DEV__ ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={async () => {
+              try {
+                await scheduleTestNotification();
+                Alert.alert(
+                  'Test notification scheduled',
+                  'The notification should appear in approximately 10 seconds.',
+                );
+              } catch (error) {
+                Alert.alert(
+                  'Test notification unavailable',
+                  error instanceof Error
+                    ? error.message
+                    : 'Check notification permissions and try again.',
+                );
+              }
+            }}
+            style={({ pressed }) => [
+              styles.testNotificationButton,
+              pressed && styles.addButtonPressed,
+            ]}
+          >
+            <Text style={styles.testNotificationText}>Send Test Notification (10 sec)</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -642,6 +708,20 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: '#FFFFFF',
     fontSize: 12,
+    fontWeight: '700',
+  },
+  testNotificationButton: {
+    minHeight: 44,
+    borderRadius: 22,
+    backgroundColor: '#E1F5FE',
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 16,
+  },
+  testNotificationText: {
+    color: '#01579B',
+    fontSize: 14,
     fontWeight: '700',
   },
 });
