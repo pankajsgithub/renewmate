@@ -136,6 +136,33 @@ export default function DashboardScreen({
             </Pressable>
             <Text style={styles.emptyFootnote}>YOUR NEXT RENEWAL, NO SURPRISES</Text>
           </View>
+          {__DEV__ ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                try {
+                  await scheduleTestNotification();
+                  Alert.alert(
+                    'Test notification scheduled',
+                    'The notification should appear in approximately 10 seconds.',
+                  );
+                } catch (error) {
+                  Alert.alert(
+                    'Test notification unavailable',
+                    error instanceof Error
+                      ? error.message
+                      : 'Check notification permissions and try again.',
+                  );
+                }
+              }}
+              style={({ pressed }) => [
+                styles.testNotificationButton,
+                pressed && styles.addButtonPressed,
+              ]}
+            >
+              <Text style={styles.testNotificationText}>Send Test Notification (10 sec)</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       ) : (
         <ScrollView
