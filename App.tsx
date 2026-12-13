@@ -1,7 +1,35 @@
 import { StatusBar } from 'expo-status-bar';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import AddReminderScreen from './src/components/AddReminderScreen';
+import type { Reminder } from './src/types/reminder';
 
 export default function App() {
+  const [screen, setScreen] = useState<'dashboard' | 'add'>('dashboard');
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+
+  const handleSaveReminder = (reminder: Reminder) => {
+    setReminders((current) => [reminder, ...current]);
+    setScreen('dashboard');
+  };
+
+  if (screen === 'add') {
+    return (
+      <>
+        <StatusBar style="auto" />
+        <AddReminderScreen
+          onCancel={() => setScreen('dashboard')}
+          onSave={handleSaveReminder}
+        />
+      </>
+    );
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcomingCount = reminders.filter((reminder) => reminder.expiryDate >= today).length;
+  const overdueCount = reminders.length - upcomingCount;
+
   return (
     <View style={styles.screen}>
       <StatusBar style="auto" />
@@ -34,52 +62,85 @@ export default function App() {
         </View>
 
         <View style={styles.summary}>
-          <SummaryCard label="TOTAL" value="0" tone="ink" />
-          <SummaryCard label="UPCOMING" value="0" tone="green" />
-          <SummaryCard label="OVERDUE" value="0" tone="coral" />
+          <SummaryCard label="TOTAL" value={String(reminders.length)} tone="ink" />
+          <SummaryCard label="UPCOMING" value={String(upcomingCount)} tone="green" />
+          <SummaryCard label="OVERDUE" value={String(overdueCount)} tone="coral" />
         </View>
 
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>Your reminders</Text>
-          <Text style={styles.sectionCount}>0 ACTIVE</Text>
+          <View style={styles.sectionActions}>
+            {reminders.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add reminder"
+                onPress={() => setScreen('add')}
+                style={({ pressed }) => [styles.sectionAddButton, pressed && styles.addButtonPressed]}
+              >
+                <Text style={styles.sectionAddText}>+ Add</Text>
+              </Pressable>
+            ) : null}
+            <Text style={styles.sectionCount}>{reminders.length} ACTIVE</Text>
+          </View>
         </View>
 
-        <View style={styles.emptyState}>
-          <View style={styles.emptyArtwork}>
-            <View style={styles.artworkHalo} />
-            <View style={styles.artworkPage}>
-              <View style={styles.artworkFold} />
-              <View style={styles.artworkLineLong} />
-              <View style={styles.artworkLineShort} />
-              <View style={styles.artworkCheck}>
-                <Text style={styles.artworkCheckText}>+</Text>
+        {reminders.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyArtwork}>
+              <View style={styles.artworkHalo} />
+              <View style={styles.artworkPage}>
+                <View style={styles.artworkFold} />
+                <View style={styles.artworkLineLong} />
+                <View style={styles.artworkLineShort} />
+                <View style={styles.artworkCheck}>
+                  <Text style={styles.artworkCheckText}>+</Text>
+                </View>
               </View>
+              <View style={styles.artworkDot} />
             </View>
-            <View style={styles.artworkDot} />
+            <Text style={styles.emptyTitle}>A little more breathing room.</Text>
+            <Text style={styles.emptyCopy}>
+              No reminders yet. Add a subscription and we’ll help you stay ahead of
+              its next renewal.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setScreen('add')}
+              style={({ pressed }) => [
+                styles.addButton,
+                pressed && styles.addButtonPressed,
+              ]}
+            >
+              <Text style={styles.addButtonIcon}>+</Text>
+              <Text style={styles.addButtonText}>Add Your First Reminder</Text>
+            </Pressable>
+            <Text style={styles.emptyFootnote}>YOUR NEXT RENEWAL, NO SURPRISES</Text>
           </View>
-          <Text style={styles.emptyTitle}>A little more breathing room.</Text>
-          <Text style={styles.emptyCopy}>
-            No reminders yet. Add a subscription and we’ll help you stay ahead of
-            its next renewal.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              Alert.alert(
-                'Add your first reminder',
-                'Reminder setup is coming soon.',
-              )
-            }
-            style={({ pressed }) => [
-              styles.addButton,
-              pressed && styles.addButtonPressed,
-            ]}
-          >
-            <Text style={styles.addButtonIcon}>+</Text>
-            <Text style={styles.addButtonText}>Add Your First Reminder</Text>
-          </Pressable>
-          <Text style={styles.emptyFootnote}>YOUR NEXT RENEWAL, NO SURPRISES</Text>
-        </View>
+        ) : (
+          <View style={styles.reminderList}>
+            {reminders.map((reminder) => (
+              <View key={reminder.id} style={styles.reminderItem}>
+                <View style={styles.reminderIndicator} />
+                <View style={styles.reminderDetails}>
+                  <Text style={styles.reminderTitle}>{reminder.title}</Text>
+                  <Text style={styles.reminderMeta}>{reminder.category}</Text>
+                  {reminder.notes ? (
+                    <Text style={styles.reminderNotes} numberOfLines={2}>
+                      {reminder.notes}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text style={styles.reminderDate}>
+                  {new Intl.DateTimeFormat('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  }).format(reminder.expiryDate)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -251,6 +312,24 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '700',
   },
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  sectionAddButton: {
+    minHeight: 32,
+    borderRadius: 16,
+    backgroundColor: '#E9F0E7',
+    paddingHorizontal: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionAddText: {
+    color: '#4F685E',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   sectionCount: {
     color: '#7C8980',
     fontSize: 9,
@@ -387,5 +466,52 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textAlign: 'center',
     marginTop: 17,
+  },
+  reminderList: {
+    gap: 10,
+  },
+  reminderItem: {
+    minHeight: 94,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E9EDE7',
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  reminderIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#7DAE81',
+    marginTop: 5,
+    marginRight: 11,
+  },
+  reminderDetails: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  reminderTitle: {
+    color: '#19332F',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  reminderMeta: {
+    color: '#668078',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  reminderNotes: {
+    color: '#7C8980',
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 5,
+  },
+  reminderDate: {
+    color: '#C76D55',
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
