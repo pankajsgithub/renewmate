@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,12 +29,21 @@ import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import { isValidRenewMateNotificationData } from './src/services/reminderNotificationUtils';
 import type { Reminder } from './src/types/reminder';
 
+function getGreeting() {
+  const hour = new Date().getHours();
+
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default function App() {
   const [screen, setScreen] = useState<'dashboard' | 'add' | 'edit'>('dashboard');
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [storageReadFailed, setStorageReadFailed] = useState(false);
+  const [greeting, setGreeting] = useState(getGreeting());
 
   const loadSavedReminders = async () => {
     setIsLoading(true);
@@ -99,6 +109,16 @@ export default function App() {
       receivedSubscription.remove();
       responseSubscription.remove();
     };
+  }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active') {
+        setGreeting(getGreeting());
+      }
+    });
+
+    return () => subscription.remove();
   }, []);
 
   const handleSaveReminder = async (reminder: Reminder) => {
@@ -247,15 +267,11 @@ export default function App() {
               <Text style={styles.brandCaption}>SUBSCRIPTION CARE</Text>
             </View>
           </View>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>M</Text>
-          </View>
         </View>
 
         <View style={styles.welcome}>
           <Text style={styles.eyebrow}>YOUR MONEY, IN THE KNOW</Text>
-          <Text style={styles.greeting}>Good morning,</Text>
-          <Text style={styles.headline}>Maya.</Text>
+          <Text style={styles.greeting}>{greeting}!</Text>
           <Text style={styles.welcomeCopy}>
             Keep every renewal on your terms.
           </Text>
@@ -507,19 +523,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
     marginTop: 3,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#E8C6AE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#533A2B',
-    fontSize: 15,
-    fontWeight: '700',
-  },
   eyebrow: {
     color: '#53756A',
     fontSize: 10,
@@ -532,12 +535,6 @@ const styles = StyleSheet.create({
     fontSize: 25,
     fontWeight: '400',
     lineHeight: 31,
-  },
-  headline: {
-    color: '#19332F',
-    fontSize: 42,
-    fontWeight: '700',
-    lineHeight: 47,
   },
   welcomeCopy: {
     color: '#738078',
@@ -781,7 +778,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 12,
   },
-
   reminderDetails: {
     flex: 1,
     minWidth: 0,
@@ -790,7 +786,6 @@ const styles = StyleSheet.create({
     width: 105,
     alignItems: 'flex-end',
   },
-
   reminderTitle: {
     color: '#19332F',
     fontSize: 16,
@@ -807,7 +802,6 @@ const styles = StyleSheet.create({
     borderTopColor: '#EDF0EB',
     paddingTop: 10,
   },
-
   reminderAction: {
     minHeight: 40,
     justifyContent: 'center',
@@ -817,20 +811,6 @@ const styles = StyleSheet.create({
     color: '#345A50',
     fontSize: 12,
     fontWeight: '700',
-  },
-  reminderIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#7DAE81',
-    marginTop: 5,
-    marginRight: 11,
-  },
-  completedIndicator: {
-    backgroundColor: '#668078',
-  },
-  overdueIndicator: {
-    backgroundColor: '#C76D55',
   },
   reminderMeta: {
     color: '#668078',
@@ -903,7 +883,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-
   reminderState: {
     color: '#668078',
     fontSize: 9,
