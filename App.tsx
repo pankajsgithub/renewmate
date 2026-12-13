@@ -33,7 +33,22 @@ export default function App() {
     try {
       const savedReminders = await loadReminders();
       setReminders(savedReminders);
-      await reconcileReminderNotifications(savedReminders).catch(() => undefined);
+      try {
+        const notificationResult = await reconcileReminderNotifications(savedReminders);
+        if (notificationResult.failedCount > 0) {
+          Alert.alert(
+            'Some notifications could not be updated',
+            'Saved reminders are available, but a few notification schedules need attention.',
+          );
+        }
+      } catch (error) {
+        Alert.alert(
+          'Notifications could not be updated',
+          error instanceof Error
+            ? error.message
+            : 'Your saved reminders are safe, but notifications could not be scheduled.',
+        );
+      }
     } catch (error) {
       setStorageReadFailed(true);
       setReminders([]);
@@ -92,14 +107,22 @@ export default function App() {
       await saveReminders(nextReminders);
       setReminders(nextReminders);
       setScreen('dashboard');
-      await reconcileReminderNotifications(nextReminders).catch((error) => {
+      try {
+        const notificationResult = await reconcileReminderNotifications(nextReminders);
+        if (notificationResult.failedCount > 0) {
+          Alert.alert(
+            'Reminder saved with notification issues',
+            'The reminder is saved, but some notification schedules could not be updated.',
+          );
+        }
+      } catch (error) {
         Alert.alert(
           'Reminder saved without notifications',
           error instanceof Error
             ? error.message
             : 'The reminder was saved, but notifications could not be scheduled.',
         );
-      });
+      }
     } catch {
       Alert.alert(
         'Could not save reminder',

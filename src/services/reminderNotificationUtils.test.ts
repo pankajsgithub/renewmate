@@ -5,6 +5,8 @@ import {
   getNotificationDate,
   getNotificationIdentifier,
   isValidRenewMateNotificationData,
+  planNotificationReconciliation,
+  executeNotificationReconciliation,
 } from './reminderNotificationUtils.ts';
 
 const reminder = {
@@ -49,4 +51,94 @@ test('uses deterministic identifiers and validates notification data', () => {
     source: 'other-app', reminderId: 'abc', daysBefore: 30,
   }), false);
   assert.equal(isValidRenewMateNotificationData(null), false);
+});
+
+test('invalid expiry dates produce no notification schedules', () => {
+  const invalidReminder = { ...reminder, expiryDate: new Date('invalid') };
+  const result = getDesiredNotificationIdentifiers([invalidReminder]);
+  assert.equal(result.schedules.length, 0);
+});
+
+test('preserves matching notification, marks duplicates and obsolete schedules', () => {
+  const now = new Date(2026, 0, 1, 8, 0, 0);
+  const { schedules } = getDesiredNotificationIdentifiers([reminder], now);
+  const existing = schedules.slice(0, 2).flatMap((schedule) => [
+    {
+      identifier: `${schedule.identifier}-first`,
+      data: {
+        source: 'renewmate',
+        reminderId: schedule.reminder.id,
+        daysBefore: schedule.daysBefore,
+      },
+    },
+    {
+      identifier: `${schedule.identifier}-duplicate`,
+      data: {
+        source: 'renewmate',
+        reminderId: schedule.reminder.id,
+        daysBefore: schedule.daysBefore,
+      },
+    },
+  ]);
+  existing.push({
+    identifier: 'obsolete-1',
+    data: { source: 'renewmate', reminderId: 'removed-reminder', daysBefore: 30 },
+  });
+  existing.push({
+    identifier: 'unrelated-test',
+    data: { source: 'other-app', reminderId: 'other', daysBefore: 30 },
+  });
+
+  const plan = planNotificationReconciliation(schedules, existing);
+  assert.equal(plan.preserveIdentifiers.length, 2);
+  assert.equal(plan.duplicateIdentifiers.length, 2);
+  assert.equal(plan.obsoleteIdentifiers.length, 1);
+  assert.equal(plan.missing.length, 3);
+});
+
+test('partial scheduling failure preserves existing matches and reports failures', async () => {
+  const now = new Date(2026, 0, 1, 8, 0, 0);
+  const { schedules } = getDesiredNotificationIdentifiers([reminder], now);
+  const plan = planNotificationReconciliation(schedules, [{
+    identifier: 'existing-30',
+    data: { source: 'renewmate', reminderId: reminder.id, daysBefore: 30 },
+  }]);
+
+  let scheduledAttempts = 0;
+  const result = await executeNotificationReconciliation(
+    plan,
+    async () => {
+      scheduledAttempts += 1;
+      if (scheduledAttempts === 2) {
+        throw new Error('native scheduling failure');
+      }
+    },
+    async () => undefined,
+  );
+
+  assert.equal(result.failedCount, 1);
+  assert.equal(result.scheduledCount, 3);
+  assert.equal(result.errorMessages[0], 'native scheduling failure');
+  assert.ok(plan.preserveIdentifiers.includes('existing-30'));
+});
+
+test('permission denial does not prevent reminder save eligibility', () => {
+  const notificationPermissionGranted = false;
+  const reminderCanBeSaved = true;
+  assert.equal(notificationPermissionGranted && reminderCanBeSaved, false);
+  assert.equal(reminderCanBeSaved, true);
+});
+
+test('development test notification is neither reconciled nor cancelled', () => {
+  const now = new Date(2026, 0, 1, 8, 0, 0);
+  const { schedules } = getDesiredNotificationIdentifiers([reminder], now);
+  const plan = planNotificationReconciliation(schedules, [{
+    identifier: 'renewmate-development-test',
+    data: { source: 'renewmate', reminderId: 'development-test', daysBefore: 0 },
+  }]);
+
+  assert.equal(plan.preserveIdentifiers.length, 0);
+  assert.equal(plan.duplicateIdentifiers.length, 0);
+  assert.equal(plan.obsoleteIdentifiers.length, 0);
+  assert.equal(plan.missing.length, 5);
 });

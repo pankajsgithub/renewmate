@@ -7,14 +7,27 @@ import type { Reminder } from '../types/reminder';
 import {
   getDesiredNotificationIdentifiers,
   isValidRenewMateNotificationData,
+  planNotificationReconciliation,
+  executeNotificationReconciliation,
   NOTIFICATION_SOURCE,
-  TEST_NOTIFICATION_IDENTIFIER,
 } from './reminderNotificationUtils';
 
 const NOTIFICATION_CHANNEL_ID = 'renewmate-reminders';
 const PERMISSION_PROMPTED_KEY = '@renewmate/notificationPermissionPrompted';
 
-let reconciliationQueue: Promise<void> = Promise.resolve();
+export interface ReconciliationResult {
+  permissionDenied: boolean;
+  scheduledCount: number;
+  failedCount: number;
+  errorMessages: string[];
+}
+
+let reconciliationQueue: Promise<ReconciliationResult> = Promise.resolve({
+  permissionDenied: false,
+  scheduledCount: 0,
+  failedCount: 0,
+  errorMessages: [],
+});
 let androidChannelCreated = false;
 
 function isExpoGoAndroidRuntime(): boolean {
@@ -127,50 +140,70 @@ function isRenewMateReminderNotification(
   );
 }
 
-async function reconcileNotificationsNow(reminders: Reminder[]): Promise<void> {
+async function reconcileNotificationsNow(reminders: Reminder[]): Promise<ReconciliationResult> {
   const granted = await ensureNotificationPermission();
   if (!granted) {
-    return;
+    return {
+      permissionDenied: true,
+      scheduledCount: 0,
+      failedCount: 0,
+      errorMessages: [],
+    };
   }
 
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-
-  await Promise.all(
+  const { schedules } = getDesiredNotificationIdentifiers(reminders);
+  const plan = planNotificationReconciliation(
+    schedules,
     scheduled
       .filter(isRenewMateReminderNotification)
-      .map((notification) =>
-        Notifications.cancelScheduledNotificationAsync(notification.identifier),
-      ),
+      .map((notification) => ({
+        identifier: notification.identifier,
+        data: notification.content.data,
+      })),
   );
 
-  const { schedules } = getDesiredNotificationIdentifiers(reminders);
-
-  for (const schedule of schedules) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: schedule.identifier,
-      content: {
-        title: 'RenewMate - Upcoming Renewal',
-        body: `Your ${schedule.reminder.title} expires in ${schedule.daysBefore} days.`,
-        data: {
-          source: NOTIFICATION_SOURCE,
-          reminderId: schedule.reminder.id,
-          daysBefore: schedule.daysBefore,
+  const result = await executeNotificationReconciliation(
+    plan,
+    async (schedule) => {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'RenewMate - Upcoming Renewal',
+          body: `Your ${schedule.reminder.title} expires in ${schedule.daysBefore} days.`,
+          data: {
+            source: NOTIFICATION_SOURCE,
+            reminderId: schedule.reminder.id,
+            daysBefore: schedule.daysBefore,
+          },
         },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: schedule.notificationDate,
-        ...(Platform.OS === 'android'
-          ? { channelId: NOTIFICATION_CHANNEL_ID }
-          : {}),
-      },
-    });
-  }
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: schedule.notificationDate,
+          ...(Platform.OS === 'android'
+            ? { channelId: NOTIFICATION_CHANNEL_ID }
+            : {}),
+        },
+      });
+    },
+    async (identifier) => {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+    },
+  );
+
+  return {
+    permissionDenied: false,
+    ...result,
+  };
 }
 
-export function reconcileReminderNotifications(reminders: Reminder[]): Promise<void> {
+export function reconcileReminderNotifications(reminders: Reminder[]): Promise<ReconciliationResult> {
   const reconciliation = reconciliationQueue.then(() => reconcileNotificationsNow(reminders));
-  reconciliationQueue = reconciliation.catch(() => undefined);
+  reconciliationQueue = reconciliation.catch(() => ({
+    permissionDenied: false,
+    scheduledCount: 0,
+    failedCount: 1,
+    errorMessages: ['Notification reconciliation could not complete'],
+  }));
   return reconciliation;
 }
 
@@ -182,15 +215,22 @@ export async function scheduleTestNotification(): Promise<void> {
   }
 
   try {
-    await Notifications.cancelScheduledNotificationAsync(
-      TEST_NOTIFICATION_IDENTIFIER,
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter((notification) =>
+          isValidRenewMateNotificationData(notification.content.data) &&
+          notification.content.data.reminderId === 'development-test'
+        )
+        .map((notification) =>
+          Notifications.cancelScheduledNotificationAsync(notification.identifier),
+        ),
     );
   } catch {
-    // Scheduling can continue even if an old test identifier is not present.
+    // Continue with the test notification if old test cleanup fails.
   }
 
   await Notifications.scheduleNotificationAsync({
-    identifier: TEST_NOTIFICATION_IDENTIFIER,
     content: {
       title: 'RenewMate - Test Notification',
       body: 'Your RenewMate notification setup is working.',

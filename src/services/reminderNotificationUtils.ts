@@ -48,6 +48,120 @@ export function getDesiredNotificationIdentifiers(reminders: Reminder[], now = n
   return { identifiers, schedules };
 }
 
+export interface ScheduledNotificationSnapshot {
+  identifier: string;
+  data: unknown;
+}
+
+export interface ReconciliationPlan {
+  missing: ReturnType<typeof getDesiredNotificationIdentifiers>['schedules'];
+  preserveIdentifiers: string[];
+  duplicateIdentifiers: string[];
+  obsoleteIdentifiers: string[];
+}
+
+export function getNotificationKey(reminderId: string, daysBefore: number): string {
+  return `${reminderId}:${daysBefore}`;
+}
+
+export function planNotificationReconciliation(
+  schedules: ReturnType<typeof getDesiredNotificationIdentifiers>['schedules'],
+  existing: ScheduledNotificationSnapshot[],
+): ReconciliationPlan {
+  const desiredByKey = new Map(
+    schedules.map((schedule) => [
+      getNotificationKey(schedule.reminder.id, schedule.daysBefore),
+      schedule,
+    ]),
+  );
+
+  const matchedKeys = new Set<string>();
+  const preserveIdentifiers: string[] = [];
+  const duplicateIdentifiers: string[] = [];
+  const obsoleteIdentifiers: string[] = [];
+
+  for (const notification of existing) {
+    if (!isValidRenewMateNotificationData(notification.data)) {
+      continue;
+    }
+
+    if (notification.data.reminderId === 'development-test') {
+      continue;
+    }
+
+    const key = getNotificationKey(
+      notification.data.reminderId,
+      notification.data.daysBefore,
+    );
+
+    if (!desiredByKey.has(key)) {
+      obsoleteIdentifiers.push(notification.identifier);
+      continue;
+    }
+
+    if (matchedKeys.has(key)) {
+      duplicateIdentifiers.push(notification.identifier);
+      continue;
+    }
+
+    matchedKeys.add(key);
+    preserveIdentifiers.push(notification.identifier);
+  }
+
+  const missing = schedules.filter((schedule) =>
+    !matchedKeys.has(
+      getNotificationKey(schedule.reminder.id, schedule.daysBefore),
+    ),
+  );
+
+  return {
+    missing,
+    preserveIdentifiers,
+    duplicateIdentifiers,
+    obsoleteIdentifiers,
+  };
+}
+
+export async function executeNotificationReconciliation(
+  plan: ReconciliationPlan,
+  scheduleMissing: (
+    schedule: ReconciliationPlan['missing'][number],
+  ) => Promise<void>,
+  cancelIdentifier: (identifier: string) => Promise<void>,
+) {
+  let scheduledCount = 0;
+  let failedCount = 0;
+  const errorMessages: string[] = [];
+
+  for (const schedule of plan.missing) {
+    try {
+      await scheduleMissing(schedule);
+      scheduledCount += 1;
+    } catch (error) {
+      failedCount += 1;
+      errorMessages.push(
+        error instanceof Error ? error.message : 'Unknown notification scheduling error',
+      );
+    }
+  }
+
+  for (const identifier of [
+    ...plan.duplicateIdentifiers,
+    ...plan.obsoleteIdentifiers,
+  ]) {
+    try {
+      await cancelIdentifier(identifier);
+    } catch (error) {
+      failedCount += 1;
+      errorMessages.push(
+        error instanceof Error ? error.message : 'Could not cancel an obsolete notification',
+      );
+    }
+  }
+
+  return { scheduledCount, failedCount, errorMessages };
+}
+
 export function isValidRenewMateNotificationData(data: unknown): data is {
   source: 'renewmate';
   reminderId: string;
