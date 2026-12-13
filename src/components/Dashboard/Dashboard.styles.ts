@@ -334,8 +334,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E9EDE7',
-    padding: 16,
-    gap: 14,
+    overflow: 'hidden',
   },
   reminderTopRow: {
     flexDirection: 'row',
