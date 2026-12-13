@@ -22,7 +22,6 @@ const styles = StyleSheet.create({
     minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -351,6 +350,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   reminderTitle: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     color: '#19332F',
     fontSize: 16,
     fontWeight: '700',
@@ -389,9 +391,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   reminderDate: {
+    width: 104,
+    flexShrink: 0,
     color: '#C76D55',
     fontSize: 11,
     fontWeight: '700',
+    textAlign: 'right',
   },
   loadingScreen: {
     flex: 1,
