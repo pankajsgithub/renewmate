@@ -1,0 +1,254 @@
+import { StatusBar } from 'expo-status-bar';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { scheduleTestNotification } from '../../services/reminderNotifications';
+import type { Reminder } from '../../types/reminder';
+import styles from './Dashboard.styles';
+
+interface DashboardScreenProps {
+  greeting: string;
+  reminders: Reminder[];
+  upcomingCount: number;
+  overdueCount: number;
+  completedCount: number;
+  storageReadFailed: boolean;
+  onRetry: () => void;
+  onAdd: () => void;
+  onEdit: (reminder: Reminder) => void;
+  onComplete: (reminder: Reminder) => void;
+  onDelete: (reminder: Reminder) => void;
+}
+
+export default function DashboardScreen({
+  greeting,
+  reminders,
+  upcomingCount,
+  overdueCount,
+  completedCount,
+  storageReadFailed,
+  onRetry,
+  onAdd,
+  onEdit,
+  onComplete,
+  onDelete,
+}: DashboardScreenProps) {
+  return (
+    <View style={styles.screen}>
+      <StatusBar style="auto" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.brand}>
+            <View style={styles.brandMark}>
+              <Text style={styles.brandMarkText}>R</Text>
+            </View>
+            <View>
+              <Text style={styles.brandName}>RenewMate</Text>
+              <Text style={styles.brandCaption}>SUBSCRIPTION CARE</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.welcome}>
+          <Text style={styles.eyebrow}>YOUR MONEY, IN THE KNOW</Text>
+          <Text style={styles.greeting}>{greeting}!</Text>
+          <Text style={styles.welcomeCopy}>
+            Keep every renewal on your terms.
+          </Text>
+        </View>
+
+        {storageReadFailed ? (
+          <View style={styles.storageErrorBanner}>
+            <Text style={styles.storageErrorText}>
+              Saved reminders could not be loaded. New reminders are paused until loading succeeds.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void onRetry()}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.addButtonPressed]}
+            >
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={styles.summary}>
+          <SummaryCard label="TOTAL" value={String(reminders.length)} tone="ink" />
+          <SummaryCard label="UPCOMING" value={String(upcomingCount)} tone="green" />
+          <SummaryCard label="OVERDUE" value={String(overdueCount)} tone="coral" />
+          <SummaryCard label="COMPLETED" value={String(completedCount)} tone="ink" />
+        </View>
+
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Your reminders</Text>
+          <View style={styles.sectionActions}>
+            {reminders.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add reminder"
+                onPress={onAdd}
+                style={({ pressed }) => [styles.sectionAddButton, pressed && styles.addButtonPressed]}
+              >
+                <Text style={styles.sectionAddText}>+ Add</Text>
+              </Pressable>
+            ) : null}
+            <Text style={styles.sectionCount}>{reminders.length} ACTIVE</Text>
+          </View>
+        </View>
+
+        {reminders.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyArtwork}>
+              <View style={styles.artworkHalo} />
+              <View style={styles.artworkPage}>
+                <View style={styles.artworkFold} />
+                <View style={styles.artworkLineLong} />
+                <View style={styles.artworkLineShort} />
+                <View style={styles.artworkCheck}>
+                  <Text style={styles.artworkCheckText}>+</Text>
+                </View>
+              </View>
+              <View style={styles.artworkDot} />
+            </View>
+            <Text style={styles.emptyTitle}>A little more breathing room.</Text>
+            <Text style={styles.emptyCopy}>
+              No reminders yet. Add a subscription and we’ll help you stay ahead of
+              its next renewal.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onAdd}
+              style={({ pressed }) => [
+                styles.addButton,
+                pressed && styles.addButtonPressed,
+              ]}
+            >
+              <Text style={styles.addButtonIcon}>+</Text>
+              <Text style={styles.addButtonText}>Add Your First Reminder</Text>
+            </Pressable>
+            <Text style={styles.emptyFootnote}>YOUR NEXT RENEWAL, NO SURPRISES</Text>
+          </View>
+        ) : (
+          <View style={styles.reminderList}>
+            {reminders.map((reminder) => (
+              <View key={reminder.id} style={styles.reminderItem}>
+                <View style={styles.reminderTopRow}>
+                  <View style={styles.reminderDetails}>
+                    <Text style={styles.reminderTitle} numberOfLines={2}>
+                      {reminder.title}
+                    </Text>
+
+                    <Text style={styles.reminderMeta}>
+                      {reminder.category}
+                    </Text>
+
+                    {reminder.notes ? (
+                      <Text style={styles.reminderNotes} numberOfLines={2}>
+                        {reminder.notes}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <View style={styles.reminderSide}>
+                    <Text style={styles.reminderDate}>
+                      {new Intl.DateTimeFormat('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      }).format(reminder.expiryDate)}
+                    </Text>
+
+                    <Text style={styles.reminderState}>
+                      {reminder.completed
+                        ? 'COMPLETED'
+                        : reminder.expiryDate < new Date()
+                          ? 'OVERDUE'
+                          : 'UPCOMING'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.reminderActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onEdit(reminder)}
+                    style={styles.reminderAction}
+                  >
+                    <Text style={styles.reminderActionText}>Edit</Text>
+                  </Pressable>
+
+                  {!reminder.completed && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => onComplete(reminder)}
+                      style={styles.reminderAction}
+                    >
+                      <Text style={styles.reminderActionText}>Complete</Text>
+                    </Pressable>
+                  )}
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onDelete(reminder)}
+                    style={styles.reminderAction}
+                  >
+                    <Text style={[styles.reminderActionText, styles.deleteActionText]}>
+                      Delete
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {__DEV__ ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={async () => {
+              try {
+                await scheduleTestNotification();
+                Alert.alert(
+                  'Test notification scheduled',
+                  'The notification should appear in approximately 10 seconds.',
+                );
+              } catch (error) {
+                Alert.alert(
+                  'Test notification unavailable',
+                  error instanceof Error
+                    ? error.message
+                    : 'Check notification permissions and try again.',
+                );
+              }
+            }}
+            style={({ pressed }) => [
+              styles.testNotificationButton,
+              pressed && styles.addButtonPressed,
+            ]}
+          >
+            <Text style={styles.testNotificationText}>Send Test Notification (10 sec)</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: 'ink' | 'green' | 'coral';
+}) {
+  return (
+    <View style={styles.summaryCard}>
+      <View style={[styles.summaryIndicator, styles[`${tone}Indicator`]]} />
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={[styles.summaryValue, styles[`${tone}Value`]]}>{value}</Text>
+    </View>
+  );
+}
