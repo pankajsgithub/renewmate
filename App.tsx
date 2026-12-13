@@ -336,50 +336,70 @@ export default function App() {
           <View style={styles.reminderList}>
             {reminders.map((reminder) => (
               <View key={reminder.id} style={styles.reminderItem}>
-                <View
-                  style={[
-                    styles.reminderIndicator,
-                    reminder.completed && styles.completedIndicator,
-                    !reminder.completed && reminder.expiryDate < new Date() && styles.overdueIndicator,
-                  ]}
-                />
-                <View style={styles.reminderDetails}>
-                  <Text style={styles.reminderTitle}>{reminder.title}</Text>
-                  <Text style={styles.reminderMeta}>{reminder.category}</Text>
-                  {reminder.notes ? (
-                    <Text style={styles.reminderNotes} numberOfLines={2}>
-                      {reminder.notes}
+                <View style={styles.reminderTopRow}>
+                  <View style={styles.reminderDetails}>
+                    <Text style={styles.reminderTitle} numberOfLines={2}>
+                      {reminder.title}
                     </Text>
-                  ) : null}
-                </View>
-                <View style={styles.reminderSide}>
-                  <Text style={styles.reminderDate}>
-                    {new Intl.DateTimeFormat('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    }).format(reminder.expiryDate)}
-                  </Text>
-                  <Text style={styles.reminderState}>
-                    {reminder.completed
-                      ? 'COMPLETED'
-                      : reminder.expiryDate < new Date()
-                        ? 'OVERDUE'
-                        : 'UPCOMING'}
-                  </Text>
-                  <View style={styles.reminderActions}>
-                    <Pressable accessibilityRole="button" onPress={() => openEditReminder(reminder)} style={styles.reminderAction}>
-                      <Text style={styles.reminderActionText}>Edit</Text>
-                    </Pressable>
-                    {!reminder.completed ? (
-                      <Pressable accessibilityRole="button" onPress={() => void markReminderCompleted(reminder)} style={styles.reminderAction}>
-                        <Text style={styles.reminderActionText}>Complete</Text>
-                      </Pressable>
+
+                    <Text style={styles.reminderMeta}>
+                      {reminder.category}
+                    </Text>
+
+                    {reminder.notes ? (
+                      <Text style={styles.reminderNotes} numberOfLines={2}>
+                        {reminder.notes}
+                      </Text>
                     ) : null}
-                    <Pressable accessibilityRole="button" onPress={() => confirmDeleteReminder(reminder)} style={styles.reminderAction}>
-                      <Text style={[styles.reminderActionText, styles.deleteActionText]}>Delete</Text>
-                    </Pressable>
                   </View>
+
+                  <View style={styles.reminderSide}>
+                    <Text style={styles.reminderDate}>
+                      {new Intl.DateTimeFormat('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      }).format(reminder.expiryDate)}
+                    </Text>
+
+                    <Text style={styles.reminderState}>
+                      {reminder.completed
+                        ? 'COMPLETED'
+                        : reminder.expiryDate < new Date()
+                          ? 'OVERDUE'
+                          : 'UPCOMING'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.reminderActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => openEditReminder(reminder)}
+                    style={styles.reminderAction}
+                  >
+                    <Text style={styles.reminderActionText}>Edit</Text>
+                  </Pressable>
+
+                  {!reminder.completed && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void markReminderCompleted(reminder)}
+                      style={styles.reminderAction}
+                    >
+                      <Text style={styles.reminderActionText}>Complete</Text>
+                    </Pressable>
+                  )}
+
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => confirmDeleteReminder(reminder)}
+                    style={styles.reminderAction}
+                  >
+                    <Text style={[styles.reminderActionText, styles.deleteActionText]}>
+                      Delete
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
             ))}
@@ -442,10 +462,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F7F2',
   },
   content: {
-    paddingHorizontal: 22,
-    paddingTop: 58,
-    paddingBottom: 36,
+    paddingHorizontal: 20,
+    paddingTop: 38,
+    paddingBottom: 30,
   },
+
+  welcome: {
+    marginTop: 30,
+    marginBottom: 22,
+  },
+
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -494,10 +520,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  welcome: {
-    marginTop: 38,
-    marginBottom: 25,
-  },
   eyebrow: {
     color: '#53756A',
     fontSize: 10,
@@ -524,15 +546,18 @@ const styles = StyleSheet.create({
   },
   summary: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   summaryCard: {
-    flex: 1,
-    minHeight: 101,
+    width: '47%',
+    flexGrow: 1,
+    flexBasis: '45%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    paddingHorizontal: 13,
-    paddingVertical: 13,
+    borderRadius: 12,
+    minHeight: 92,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
     borderWidth: 1,
     borderColor: '#E9EDE7',
   },
@@ -553,9 +578,9 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: '#7E8982',
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
   },
   summaryValue: {
     fontSize: 25,
@@ -576,7 +601,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 34,
+    marginTop: 26,
     marginBottom: 14,
   },
   sectionTitle: {
@@ -743,14 +768,55 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   reminderItem: {
-    minHeight: 94,
     backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E9EDE7',
-    padding: 14,
+    padding: 16,
+    gap: 14,
+  },
+  reminderTopRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 12,
+  },
+
+  reminderDetails: {
+    flex: 1,
+    minWidth: 0,
+  },
+  reminderSide: {
+    width: 105,
+    alignItems: 'flex-end',
+  },
+
+  reminderTitle: {
+    color: '#19332F',
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 22,
+  },
+  reminderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    flexWrap: 'wrap',
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#EDF0EB',
+    paddingTop: 10,
+  },
+
+  reminderAction: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  reminderActionText: {
+    color: '#345A50',
+    fontSize: 12,
+    fontWeight: '700',
   },
   reminderIndicator: {
     width: 8,
@@ -765,15 +831,6 @@ const styles = StyleSheet.create({
   },
   overdueIndicator: {
     backgroundColor: '#C76D55',
-  },
-  reminderDetails: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  reminderTitle: {
-    color: '#19332F',
-    fontSize: 15,
-    fontWeight: '700',
   },
   reminderMeta: {
     color: '#668078',
@@ -846,30 +903,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  reminderSide: {
-    width: 126,
-    alignItems: 'flex-end',
-  },
+
   reminderState: {
     color: '#668078',
     fontSize: 9,
     fontWeight: '800',
     marginTop: 5,
-  },
-  reminderActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    gap: 7,
-    marginTop: 8,
-  },
-  reminderAction: {
-    paddingVertical: 3,
-  },
-  reminderActionText: {
-    color: '#345A50',
-    fontSize: 10,
-    fontWeight: '800',
   },
   deleteActionText: {
     color: '#C76D55',
