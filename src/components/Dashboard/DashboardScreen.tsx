@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { scheduleTestNotification } from '../../services/reminderNotifications';
 import type { Reminder } from '../../types/reminder';
@@ -31,13 +32,13 @@ export default function DashboardScreen({
   onComplete,
   onDelete,
 }: DashboardScreenProps) {
+  const [expandedReminderId, setExpandedReminderId] = useState<string | null>(null);
+
   return (
     <View style={styles.screen}>
       <StatusBar style="auto" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+
+      <View style={styles.fixedContent}>
         <View style={styles.header}>
           <View style={styles.brand}>
             <View style={styles.brandMark}>
@@ -96,8 +97,14 @@ export default function DashboardScreen({
             <Text style={styles.sectionCount}>{reminders.length} ACTIVE</Text>
           </View>
         </View>
+      </View>
 
-        {reminders.length === 0 ? (
+      {reminders.length === 0 ? (
+        <ScrollView
+          style={styles.listScroll}
+          contentContainerStyle={styles.emptyScrollContent}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.emptyState}>
             <View style={styles.emptyArtwork}>
               <View style={styles.artworkHalo} />
@@ -129,108 +136,116 @@ export default function DashboardScreen({
             </Pressable>
             <Text style={styles.emptyFootnote}>YOUR NEXT RENEWAL, NO SURPRISES</Text>
           </View>
-        ) : (
+        </ScrollView>
+      ) : (
+        <ScrollView
+          style={styles.listScroll}
+          contentContainerStyle={styles.listScrollContent}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.reminderList}>
-            {reminders.map((reminder) => (
-              <View key={reminder.id} style={styles.reminderItem}>
-                <View style={styles.reminderTopRow}>
-                  <View style={styles.reminderDetails}>
+            {reminders.map((reminder) => {
+              const isExpanded = expandedReminderId === reminder.id;
+              const formattedDate = new Intl.DateTimeFormat('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }).format(reminder.expiryDate);
+
+              return (
+                <View key={reminder.id} style={styles.reminderItem}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: isExpanded }}
+                    accessibilityLabel={`${reminder.title}, due ${formattedDate}. ${isExpanded ? 'Collapse details' : 'Expand details'}`}
+                    onPress={() => setExpandedReminderId(isExpanded ? null : reminder.id)}
+                    style={({ pressed }) => [styles.reminderSummary, pressed && styles.reminderPressed]}
+                  >
                     <Text style={styles.reminderTitle} numberOfLines={2}>
                       {reminder.title}
                     </Text>
+                    <Text style={styles.reminderDate}>{formattedDate}</Text>
+                  </Pressable>
 
-                    <Text style={styles.reminderMeta}>
-                      {reminder.category}
-                    </Text>
-
-                    {reminder.notes ? (
-                      <Text style={styles.reminderNotes} numberOfLines={2}>
-                        {reminder.notes}
+                  {isExpanded ? (
+                    <View style={styles.reminderExpanded}>
+                      <Text style={styles.reminderMeta}>{reminder.category}</Text>
+                      {reminder.notes ? (
+                        <Text style={styles.reminderNotes}>{reminder.notes}</Text>
+                      ) : null}
+                      <Text style={styles.reminderState}>
+                        {reminder.completed
+                          ? 'COMPLETED'
+                          : reminder.expiryDate < new Date()
+                            ? 'OVERDUE'
+                            : 'UPCOMING'}
                       </Text>
-                    ) : null}
-                  </View>
 
-                  <View style={styles.reminderSide}>
-                    <Text style={styles.reminderDate}>
-                      {new Intl.DateTimeFormat('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      }).format(reminder.expiryDate)}
-                    </Text>
+                      <View style={styles.reminderActions}>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => onEdit(reminder)}
+                          style={styles.reminderAction}
+                        >
+                          <Text style={styles.reminderActionText}>Edit</Text>
+                        </Pressable>
 
-                    <Text style={styles.reminderState}>
-                      {reminder.completed
-                        ? 'COMPLETED'
-                        : reminder.expiryDate < new Date()
-                          ? 'OVERDUE'
-                          : 'UPCOMING'}
-                    </Text>
-                  </View>
+                        {!reminder.completed ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => onComplete(reminder)}
+                            style={styles.reminderAction}
+                          >
+                            <Text style={styles.reminderActionText}>Complete</Text>
+                          </Pressable>
+                        ) : null}
+
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => onDelete(reminder)}
+                          style={styles.reminderAction}
+                        >
+                          <Text style={[styles.reminderActionText, styles.deleteActionText]}>
+                            Delete
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : null}
                 </View>
-
-                <View style={styles.reminderActions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => onEdit(reminder)}
-                    style={styles.reminderAction}
-                  >
-                    <Text style={styles.reminderActionText}>Edit</Text>
-                  </Pressable>
-
-                  {!reminder.completed && (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => onComplete(reminder)}
-                      style={styles.reminderAction}
-                    >
-                      <Text style={styles.reminderActionText}>Complete</Text>
-                    </Pressable>
-                  )}
-
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => onDelete(reminder)}
-                    style={styles.reminderAction}
-                  >
-                    <Text style={[styles.reminderActionText, styles.deleteActionText]}>
-                      Delete
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
-        )}
 
-        {__DEV__ ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={async () => {
-              try {
-                await scheduleTestNotification();
-                Alert.alert(
-                  'Test notification scheduled',
-                  'The notification should appear in approximately 10 seconds.',
-                );
-              } catch (error) {
-                Alert.alert(
-                  'Test notification unavailable',
-                  error instanceof Error
-                    ? error.message
-                    : 'Check notification permissions and try again.',
-                );
-              }
-            }}
-            style={({ pressed }) => [
-              styles.testNotificationButton,
-              pressed && styles.addButtonPressed,
-            ]}
-          >
-            <Text style={styles.testNotificationText}>Send Test Notification (10 sec)</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+          {__DEV__ ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                try {
+                  await scheduleTestNotification();
+                  Alert.alert(
+                    'Test notification scheduled',
+                    'The notification should appear in approximately 10 seconds.',
+                  );
+                } catch (error) {
+                  Alert.alert(
+                    'Test notification unavailable',
+                    error instanceof Error
+                      ? error.message
+                      : 'Check notification permissions and try again.',
+                  );
+                }
+              }}
+              style={({ pressed }) => [
+                styles.testNotificationButton,
+                pressed && styles.addButtonPressed,
+              ]}
+            >
+              <Text style={styles.testNotificationText}>Send Test Notification (10 sec)</Text>
+            </Pressable>
+          ) : null}
+        </ScrollView>
+      )}
     </View>
   );
 }
