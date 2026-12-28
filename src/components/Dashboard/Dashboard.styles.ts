@@ -5,7 +5,7 @@ const styles = StyleSheet.create({
   fixedContent: {
     flexShrink: 0,
     paddingHorizontal: 18,
-    paddingTop: 20,
+    paddingTop: 18,
   },
   listScroll: {
     flex: 1,
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
 
   screen: {
     flex: 1,
-    backgroundColor: '#F5F7F2',
+    backgroundColor: '#F4F7FA',
   },
   content: {
     paddingHorizontal: 18,
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   brandName: {
-    color: '#19332F',
+    color: '#172B4D',
     fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.25,
@@ -100,14 +100,14 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   eyebrow: {
-    color: '#53756A',
+    color: '#087E78',
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: 13,
   },
   greeting: {
-    color: '#233D37',
+    color: '#203B57',
     fontSize: 23,
     fontWeight: '500',
     lineHeight: 29,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
-    minHeight: 78,
+    minHeight: 80,
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderWidth: 1,
@@ -145,10 +145,10 @@ const styles = StyleSheet.create({
     marginBottom: 7,
   },
   inkIndicator: {
-    backgroundColor: '#345A50',
+    backgroundColor: '#087E78',
   },
   greenIndicator: {
-    backgroundColor: '#7DAE81',
+    backgroundColor: '#42A89D',
   },
   coralIndicator: {
     backgroundColor: '#D98168',
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     color: '#19332F',
   },
   greenValue: {
-    color: '#54865A',
+    color: '#087E78',
   },
   coralValue: {
     color: '#C76D55',
@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 18,
-    marginBottom: 11,
+    marginTop: 20,
+    marginBottom: 12,
   },
   sectionTitle: {
     color: '#19332F',
@@ -198,13 +198,13 @@ const styles = StyleSheet.create({
   sectionAddButton: {
     minHeight: 32,
     borderRadius: 16,
-    backgroundColor: '#E9F0E7',
+    backgroundColor: '#E7F4F3',
     paddingHorizontal: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sectionAddText: {
-    color: '#4F685E',
+    color: '#087E78',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -375,9 +375,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexShrink: 1,
     color: '#19332F',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 21,
     includeFontPadding: false,
   },
   reminderActions: {
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   reminderActionText: {
-    color: '#345A50',
+    color: '#087E78',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -413,12 +413,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   reminderDate: {
-    width: 92,
+    width: 94,
     flexShrink: 0,
     color: '#087E78',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    lineHeight: 14,
+    lineHeight: 15,
     textAlign: 'right',
     includeFontPadding: false,
   },
