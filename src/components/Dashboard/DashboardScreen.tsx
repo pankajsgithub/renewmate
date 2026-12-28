@@ -43,20 +43,20 @@ export default function DashboardScreen({
         <View style={styles.header}>
           <View style={styles.brand}>
             <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>R</Text>
+              <Text style={styles.brandMarkText}>Y</Text>
             </View>
             <View>
-              <Text style={styles.brandName}>RenewMate</Text>
-              <Text style={styles.brandCaption}>SUBSCRIPTION CARE</Text>
+              <Text style={styles.brandName}>Yaadly</Text>
+              <Text style={styles.brandCaption}>NEVER MISS WHAT MATTERS</Text>
             </View>
           </View>
         </View>
 
         <View style={styles.welcome}>
-          <Text style={styles.eyebrow}>YOUR MONEY, IN THE KNOW</Text>
+          <Text style={styles.eyebrow}>YOUR LIFE, IN THE KNOW</Text>
           <Text style={styles.greeting}>{greeting}!</Text>
           <Text style={styles.welcomeCopy}>
-            Keep every renewal on your terms.
+            Keep every important date on your terms.
           </Text>
         </View>
 
