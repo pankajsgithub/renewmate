@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "RenewMate",
-    "slug": "RenewMate",
+    "name": "Yaadly",
+    "slug": "yaadly",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -27,15 +27,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow RenewMate to attach images you select.",
-          "cameraPermission": "Allow RenewMate to capture reminder attachments.",
+          "photosPermission": "Allow Yaadly to attach images you select.",
+          "cameraPermission": "Allow Yaadly to capture reminder attachments.",
           "microphonePermission": false
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#D8785F",
+          "color": "#087E78",
           "defaultChannel": "renewmate-reminders"
         }
       ]
