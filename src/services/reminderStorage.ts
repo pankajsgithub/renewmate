@@ -5,7 +5,7 @@ import {
   type Reminder,
   type ReminderCategory,
   type OttBillingCycle,
-} from '../types/reminder';
+} from '../types/reminder.ts';
 
 export const REMINDER_STORAGE_KEY = '@renewmate/reminders';
 
@@ -16,10 +16,10 @@ interface StoredReminder {
   expiryDate: string;
   notes?: string;
   completed?: boolean;
-  serviceName?: string;
-  planName?: string;
-  subscriptionAmount?: string;
-  billingCycle?: OttBillingCycle;
+  serviceName?: unknown;
+  planName?: unknown;
+  subscriptionAmount?: unknown;
+  billingCycle?: unknown;
 }
 
 function isReminderCategory(value: unknown): value is ReminderCategory {
@@ -55,11 +55,7 @@ function isValidStoredReminder(value: unknown): value is StoredReminder {
     expiryDate !== null &&
     !Number.isNaN(expiryDate.getTime()) &&
     (reminder.notes === undefined || typeof reminder.notes === 'string') &&
-    (reminder.completed === undefined || typeof reminder.completed === 'boolean') &&
-    (reminder.serviceName === undefined || typeof reminder.serviceName === 'string') &&
-    (reminder.planName === undefined || typeof reminder.planName === 'string') &&
-    (reminder.subscriptionAmount === undefined || typeof reminder.subscriptionAmount === 'string') &&
-    (reminder.billingCycle === undefined || isOttBillingCycle(reminder.billingCycle))
+    (reminder.completed === undefined || typeof reminder.completed === 'boolean')
   );
 }
 
@@ -110,9 +106,17 @@ export async function loadReminders(): Promise<Reminder[]> {
       expiryDate: new Date(reminder.expiryDate),
       ...(reminder.notes ? { notes: reminder.notes } : {}),
       ...(reminder.completed ? { completed: true } : {}),
-      ...(reminder.serviceName ? { serviceName: reminder.serviceName } : {}),
-      ...(reminder.planName ? { planName: reminder.planName } : {}),
-      ...(reminder.subscriptionAmount ? { subscriptionAmount: reminder.subscriptionAmount } : {}),
-      ...(reminder.billingCycle ? { billingCycle: reminder.billingCycle } : {}),
+      ...(typeof reminder.serviceName === 'string' && reminder.serviceName
+        ? { serviceName: reminder.serviceName }
+        : {}),
+      ...(typeof reminder.planName === 'string' && reminder.planName
+        ? { planName: reminder.planName }
+        : {}),
+      ...(typeof reminder.subscriptionAmount === 'string' && reminder.subscriptionAmount
+        ? { subscriptionAmount: reminder.subscriptionAmount }
+        : {}),
+      ...(isOttBillingCycle(reminder.billingCycle)
+        ? { billingCycle: reminder.billingCycle }
+        : {}),
     }));
 }

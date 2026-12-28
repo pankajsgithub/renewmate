@@ -4,6 +4,14 @@ export const REMINDER_DAYS_BEFORE = [30, 15, 7, 3, 1] as const;
 export const NOTIFICATION_SOURCE = 'renewmate';
 export const TEST_NOTIFICATION_IDENTIFIER = 'renewmate-development-test';
 
+export function getReminderNotificationMessage(reminder: Reminder, daysBefore: number): string {
+  if (reminder.category === 'OTT & Subscriptions') {
+    return `Your ${reminder.serviceName ?? reminder.title} subscription renewal is in ${daysBefore} days.`;
+  }
+
+  return `Your ${reminder.title} expires in ${daysBefore} days.`;
+}
+
 export function getNotificationIdentifier(reminderId: string, daysBefore: number): string {
   return `renewmate-${reminderId}-${daysBefore}`;
 }

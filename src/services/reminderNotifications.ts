@@ -10,6 +10,7 @@ import {
   planNotificationReconciliation,
   executeNotificationReconciliation,
   NOTIFICATION_SOURCE,
+  getReminderNotificationMessage,
 } from './reminderNotificationUtils';
 
 const NOTIFICATION_CHANNEL_ID = 'renewmate-reminders';
@@ -169,7 +170,7 @@ async function reconcileNotificationsNow(reminders: Reminder[]): Promise<Reconci
       await Notifications.scheduleNotificationAsync({
         content: {
           title: 'RenewMate - Upcoming Renewal',
-          body: `Your ${schedule.reminder.title} expires in ${schedule.daysBefore} days.`,
+          body: getReminderNotificationMessage(schedule.reminder, schedule.daysBefore),
           data: {
             source: NOTIFICATION_SOURCE,
             reminderId: schedule.reminder.id,

@@ -20,6 +20,7 @@ import {
   type ReminderCategory,
   type OttBillingCycle,
 } from '../types/reminder';
+import { isValidOptionalSubscriptionAmount } from '../services/reminderValidation';
 
 interface AddReminderScreenProps {
   onCancel: () => void;
@@ -30,6 +31,7 @@ interface AddReminderScreenProps {
 interface FormErrors {
   title?: string;
   serviceName?: string;
+  subscriptionAmount?: string;
   category?: string;
   expiryDate?: string;
 }
@@ -111,6 +113,16 @@ export default function AddReminderScreen({
     }
     if (isOtt && !serviceName.trim()) {
       nextErrors.serviceName = 'Enter a service name.';
+    }
+    const subscriptionAmountUnchanged =
+      initialReminder?.category === 'OTT & Subscriptions' &&
+      subscriptionAmount === (initialReminder.subscriptionAmount ?? '');
+    if (
+      isOtt &&
+      !subscriptionAmountUnchanged &&
+      !isValidOptionalSubscriptionAmount(subscriptionAmount)
+    ) {
+      nextErrors.subscriptionAmount = 'Enter a valid amount greater than 0 (for example, 649.99).';
     }
     if (!category) {
       nextErrors.category = 'Select a category.';
@@ -239,12 +251,20 @@ export default function AddReminderScreen({
               <TextInput
                 accessibilityLabel="Subscription amount"
                 value={subscriptionAmount}
-                onChangeText={setSubscriptionAmount}
+                onChangeText={(value) => {
+                  setSubscriptionAmount(value);
+                  if (isValidOptionalSubscriptionAmount(value)) {
+                    setErrors((current) => ({ ...current, subscriptionAmount: undefined }));
+                  }
+                }}
                 placeholder="e.g. 649"
                 placeholderTextColor="#A4ADA6"
                 keyboardType="decimal-pad"
-                style={styles.input}
+                style={[styles.input, errors.subscriptionAmount && styles.inputError]}
               />
+              {errors.subscriptionAmount ? (
+                <Text style={styles.errorText}>{errors.subscriptionAmount}</Text>
+              ) : null}
 
               <Text style={styles.label}>Billing cycle</Text>
               <Pressable

@@ -7,6 +7,7 @@ import {
   isValidRenewMateNotificationData,
   planNotificationReconciliation,
   executeNotificationReconciliation,
+  getReminderNotificationMessage,
 } from './reminderNotificationUtils.ts';
 
 const reminder = {
@@ -174,5 +175,29 @@ test('editing an OTT renewal date changes its desired notification dates', () =>
     editedSchedules.every((schedule) =>
       schedule.identifier.startsWith('renewmate-ott-1-')),
     true,
+  );
+});
+
+test('notification message uses renewal wording for OTT and expiry wording for insurance and PUC', () => {
+  const ottReminder = {
+    ...reminder,
+    title: 'Netflix',
+    category: 'OTT & Subscriptions' as const,
+    serviceName: 'Netflix',
+  };
+  const insuranceReminder = { ...reminder, category: 'Vehicle Insurance' as const };
+  const pucReminder = { ...reminder, title: 'Vehicle PUC', category: 'PUC' as const };
+
+  assert.equal(
+    getReminderNotificationMessage(ottReminder, 7),
+    'Your Netflix subscription renewal is in 7 days.',
+  );
+  assert.equal(
+    getReminderNotificationMessage(insuranceReminder, 7),
+    'Your Car insurance expires in 7 days.',
+  );
+  assert.equal(
+    getReminderNotificationMessage(pucReminder, 7),
+    'Your Vehicle PUC expires in 7 days.',
   );
 });
