@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   reminderExpanded: {
     borderTopWidth: 1,
     borderTopColor: palette.divider,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
   },
@@ -417,34 +417,101 @@ const styles = StyleSheet.create({
   reminderActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexWrap: 'wrap',
-    gap: 12,
+    justifyContent: 'space-between',
+    gap: 8,
     borderTopWidth: 1,
     borderTopColor: palette.divider,
-    paddingTop: 8,
+    paddingTop: 10,
+    marginTop: 10,
   },
   reminderAction: {
-    minHeight: 40,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 38,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: palette.border,
+    backgroundColor: palette.surface,
+  },
+  deleteReminderAction: {
+    backgroundColor: palette.surface,
+    borderColor: palette.border,
+  },
+  reminderActionPressed: {
+    opacity: 0.72,
   },
   reminderActionText: {
     color: palette.primary,
     fontSize: 12,
     fontWeight: '700',
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
+  reminderDetailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   reminderMeta: {
-    color: palette.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: 4,
+    flex: 1,
+    minWidth: 0,
+    color: palette.ink,
+    fontSize: 12,
+    fontWeight: '600',
   },
-  reminderNotes: {
+  reminderStateBadge: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  upcomingStatusBadge: {
+    backgroundColor: palette.primarySoft,
+  },
+  overdueStatusBadge: {
+    backgroundColor: palette.dangerSoft,
+  },
+  completedStatusBadge: {
+    backgroundColor: palette.surfaceMuted,
+  },
+  reminderStateText: {
+    fontSize: 9,
+    fontWeight: '700',
+    includeFontPadding: false,
+  },
+  upcomingStatusText: {
+    color: palette.primary,
+  },
+  overdueStatusText: {
+    color: palette.dangerStrong,
+  },
+  completedStatusText: {
     color: palette.muted,
+  },
+  reminderFacts: {
+    gap: 6,
+    marginTop: 8,
+  },
+  reminderFactRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  reminderFactLabel: {
+    width: 82,
+    color: palette.muted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  reminderFactValue: {
+    flex: 1,
+    minWidth: 0,
+    color: palette.ink,
     fontSize: 12,
     lineHeight: 17,
-    marginTop: 5,
   },
   reminderCategory: {
     color: palette.muted,

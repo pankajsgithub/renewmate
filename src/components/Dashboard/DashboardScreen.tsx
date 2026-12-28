@@ -196,6 +196,21 @@ export default function DashboardScreen({
                 : isOverdue
                   ? styles.overdueDateText
                   : styles.upcomingDateText;
+              const statusLabel = reminder.completed
+                ? 'COMPLETED'
+                : isOverdue
+                  ? 'OVERDUE'
+                  : 'UPCOMING';
+              const statusBadgeStyle = reminder.completed
+                ? styles.completedStatusBadge
+                : isOverdue
+                  ? styles.overdueStatusBadge
+                  : styles.upcomingStatusBadge;
+              const statusTextStyle = reminder.completed
+                ? styles.completedStatusText
+                : isOverdue
+                  ? styles.overdueStatusText
+                  : styles.upcomingStatusText;
               const reminderRowStyle = reminder.completed
                 ? styles.completedReminderRow
                 : isOverdue
@@ -245,48 +260,49 @@ export default function DashboardScreen({
 
                   {isExpanded ? (
                     <View style={styles.reminderExpanded}>
-                      <Text style={styles.reminderMeta}>{reminder.category}</Text>
-                      {reminder.category === 'OTT & Subscriptions' ? (
-                        <View>
-                          <Text style={styles.reminderNotes}>
-                            Service: {reminder.serviceName ?? reminder.title}
+                      <View style={styles.reminderDetailHeader}>
+                        <Text style={styles.reminderMeta}>{reminder.category}</Text>
+                        <View style={[styles.reminderStateBadge, statusBadgeStyle]}>
+                          <Text style={[styles.reminderStateText, statusTextStyle]}>
+                            {statusLabel}
                           </Text>
+                        </View>
+                      </View>
+                      {reminder.category === 'OTT & Subscriptions' ? (
+                        <View style={styles.reminderFacts}>
+                          <ReminderDetailRow
+                            label="Service"
+                            value={reminder.serviceName ?? reminder.title}
+                          />
                           {reminder.subscriptionAmount ? (
-                            <Text style={styles.reminderNotes}>
-                              Amount: {reminder.subscriptionAmount}
-                            </Text>
+                            <ReminderDetailRow
+                              label="Amount"
+                              value={reminder.subscriptionAmount}
+                            />
                           ) : null}
                           {reminder.billingCycle ? (
-                            <Text style={styles.reminderNotes}>
-                              Billing cycle: {reminder.billingCycle}
-                            </Text>
+                            <ReminderDetailRow
+                              label="Billing cycle"
+                              value={reminder.billingCycle}
+                            />
                           ) : null}
                           {reminder.planName ? (
-                            <Text style={styles.reminderNotes}>
-                              Plan: {reminder.planName}
-                            </Text>
+                            <ReminderDetailRow label="Plan" value={reminder.planName} />
                           ) : null}
                         </View>
-                      ) : null}
-                      {reminder.notes ? (
-                        <Text style={styles.reminderNotes}>{reminder.notes}</Text>
                       ) : null}
                       {reminder.attachments?.length ? (
                         <ReminderAttachmentList attachments={reminder.attachments} />
                       ) : null}
-                      <Text style={styles.reminderState}>
-                        {reminder.completed
-                          ? 'COMPLETED'
-                          : reminder.expiryDate < new Date()
-                            ? 'OVERDUE'
-                            : 'UPCOMING'}
-                      </Text>
 
                       <View style={styles.reminderActions}>
                         <Pressable
                           accessibilityRole="button"
                           onPress={() => onEdit(reminder)}
-                          style={styles.reminderAction}
+                          style={({ pressed }) => [
+                            styles.reminderAction,
+                            pressed && styles.reminderActionPressed,
+                          ]}
                         >
                           <Text style={styles.reminderActionText}>Edit</Text>
                         </Pressable>
@@ -295,7 +311,10 @@ export default function DashboardScreen({
                           <Pressable
                             accessibilityRole="button"
                             onPress={() => onComplete(reminder)}
-                            style={styles.reminderAction}
+                            style={({ pressed }) => [
+                              styles.reminderAction,
+                              pressed && styles.reminderActionPressed,
+                            ]}
                           >
                             <Text style={styles.reminderActionText}>Complete</Text>
                           </Pressable>
@@ -304,7 +323,11 @@ export default function DashboardScreen({
                         <Pressable
                           accessibilityRole="button"
                           onPress={() => onDelete(reminder)}
-                          style={styles.reminderAction}
+                          style={({ pressed }) => [
+                            styles.reminderAction,
+                            styles.deleteReminderAction,
+                            pressed && styles.reminderActionPressed,
+                          ]}
                         >
                           <Text style={[styles.reminderActionText, styles.deleteActionText]}>
                             Delete
@@ -366,6 +389,15 @@ function SummaryCard({
         {label}
       </Text>
       <Text style={[styles.summaryValue, styles[`${tone}Value`]]}>{value}</Text>
+    </View>
+  );
+}
+
+function ReminderDetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.reminderFactRow}>
+      <Text style={styles.reminderFactLabel}>{label}</Text>
+      <Text style={styles.reminderFactValue}>{value}</Text>
     </View>
   );
 }
