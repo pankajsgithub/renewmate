@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { scheduleTestNotification } from '../../services/reminderNotifications';
 import type { Reminder } from '../../types/reminder';
 import ReminderAttachmentList from '../ReminderAttachmentList';
@@ -42,9 +42,12 @@ export default function DashboardScreen({
       <View style={styles.fixedContent}>
         <View style={styles.header}>
           <View style={styles.brand}>
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>Y</Text>
-            </View>
+            <Image
+              source={require('../../../assets/icon.png')}
+              style={styles.brandMark}
+              resizeMode="contain"
+              accessibilityLabel="Yaadly logo"
+            />
             <View>
               <Text style={styles.brandName}>Yaadly</Text>
               <Text style={styles.brandCaption}>NEVER MISS WHAT MATTERS</Text>
