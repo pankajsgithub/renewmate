@@ -197,6 +197,28 @@ export default function DashboardScreen({
                   {isExpanded ? (
                     <View style={styles.reminderExpanded}>
                       <Text style={styles.reminderMeta}>{reminder.category}</Text>
+                      {reminder.category === 'OTT & Subscriptions' ? (
+                        <View>
+                          <Text style={styles.reminderNotes}>
+                            Service: {reminder.serviceName ?? reminder.title}
+                          </Text>
+                          {reminder.subscriptionAmount ? (
+                            <Text style={styles.reminderNotes}>
+                              Amount: {reminder.subscriptionAmount}
+                            </Text>
+                          ) : null}
+                          {reminder.billingCycle ? (
+                            <Text style={styles.reminderNotes}>
+                              Billing cycle: {reminder.billingCycle}
+                            </Text>
+                          ) : null}
+                          {reminder.planName ? (
+                            <Text style={styles.reminderNotes}>
+                              Plan: {reminder.planName}
+                            </Text>
+                          ) : null}
+                        </View>
+                      ) : null}
                       {reminder.notes ? (
                         <Text style={styles.reminderNotes}>{reminder.notes}</Text>
                       ) : null}

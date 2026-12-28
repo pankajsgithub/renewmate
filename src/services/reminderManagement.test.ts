@@ -44,3 +44,29 @@ test('states separate upcoming, overdue and completed reminders', () => {
   assert.equal(states.overdueCount, 1);
   assert.equal(states.completedCount, 1);
 });
+
+test('OTT reminder fields are created and updated through the existing reminder model', () => {
+  const ottReminder = {
+    ...baseReminder,
+    id: 'ott-1',
+    title: 'Netflix',
+    category: 'OTT & Subscriptions' as const,
+    serviceName: 'Netflix',
+    planName: 'Premium',
+    subscriptionAmount: '649',
+    billingCycle: 'Monthly' as const,
+  };
+
+  const created = createReminder([], ottReminder);
+  assert.equal(created[0].title, 'Netflix');
+  assert.equal(created[0].serviceName, 'Netflix');
+  assert.equal(created[0].billingCycle, 'Monthly');
+
+  const updated = updateReminder(created, {
+    ...ottReminder,
+    planName: 'Standard',
+    billingCycle: 'Yearly',
+  });
+  assert.equal(updated[0].planName, 'Standard');
+  assert.equal(updated[0].billingCycle, 'Yearly');
+});

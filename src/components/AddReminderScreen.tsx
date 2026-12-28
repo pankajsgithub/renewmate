@@ -14,9 +14,11 @@ import {
   View,
 } from 'react-native';
 import {
+  OTT_BILLING_CYCLES,
   REMINDER_CATEGORIES,
   type Reminder,
   type ReminderCategory,
+  type OttBillingCycle,
 } from '../types/reminder';
 
 interface AddReminderScreenProps {
@@ -27,6 +29,7 @@ interface AddReminderScreenProps {
 
 interface FormErrors {
   title?: string;
+  serviceName?: string;
   category?: string;
   expiryDate?: string;
 }
@@ -56,8 +59,19 @@ export default function AddReminderScreen({
   const [category, setCategory] = useState<ReminderCategory | null>(initialReminder?.category ?? null);
   const [expiryDate, setExpiryDate] = useState<Date | null>(initialReminder?.expiryDate ?? null);
   const [notes, setNotes] = useState(initialReminder?.notes ?? '');
+  const [serviceName, setServiceName] = useState(
+    initialReminder?.category === 'OTT & Subscriptions'
+      ? initialReminder.serviceName ?? initialReminder.title
+      : '',
+  );
+  const [planName, setPlanName] = useState(initialReminder?.planName ?? '');
+  const [subscriptionAmount, setSubscriptionAmount] = useState(initialReminder?.subscriptionAmount ?? '');
+  const [billingCycle, setBillingCycle] = useState<OttBillingCycle>(
+    initialReminder?.billingCycle ?? 'Monthly',
+  );
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [showBillingCyclePicker, setShowBillingCyclePicker] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const minimumDate = new Date();
@@ -90,16 +104,25 @@ export default function AddReminderScreen({
   const handleSave = () => {
     const nextErrors: FormErrors = {};
 
-    if (!title.trim()) {
+    const isOtt = category === 'OTT & Subscriptions';
+
+    if (!isOtt && !title.trim()) {
       nextErrors.title = 'Enter a reminder title.';
+    }
+    if (isOtt && !serviceName.trim()) {
+      nextErrors.serviceName = 'Enter a service name.';
     }
     if (!category) {
       nextErrors.category = 'Select a category.';
     }
     if (!expiryDate) {
-      nextErrors.expiryDate = 'Choose an expiry date.';
+      nextErrors.expiryDate = isOtt
+        ? 'Choose a next renewal date.'
+        : 'Choose an expiry date.';
     } else if (isPastDate(expiryDate)) {
-      nextErrors.expiryDate = 'Expiry date cannot be in the past.';
+      nextErrors.expiryDate = isOtt
+        ? 'Next renewal date cannot be in the past.'
+        : 'Expiry date cannot be in the past.';
     }
 
     setErrors(nextErrors);
@@ -109,11 +132,17 @@ export default function AddReminderScreen({
 
     onSave({
       id: initialReminder?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      title: title.trim(),
+      title: isOtt ? serviceName.trim() : title.trim(),
       category,
       expiryDate,
       notes: notes.trim() || undefined,
       ...(initialReminder?.completed ? { completed: true } : {}),
+      ...(isOtt ? {
+        serviceName: serviceName.trim(),
+        ...(planName.trim() ? { planName: planName.trim() } : {}),
+        ...(subscriptionAmount.trim() ? { subscriptionAmount: subscriptionAmount.trim() } : {}),
+        billingCycle,
+      } : {}),
     });
   };
 
@@ -140,21 +169,25 @@ export default function AddReminderScreen({
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.label}>Reminder title *</Text>
-          <TextInput
-            accessibilityLabel="Reminder title"
-            value={title}
-            onChangeText={(value) => {
-              setTitle(value);
-              if (value.trim()) {
-                setErrors((current) => ({ ...current, title: undefined }));
-              }
-            }}
-            placeholder="e.g. Car insurance renewal"
-            placeholderTextColor="#A4ADA6"
-            style={[styles.input, errors.title && styles.inputError]}
-          />
-          {errors.title ? <Text style={styles.errorText}>{errors.title}</Text> : null}
+          {category !== 'OTT & Subscriptions' ? (
+            <>
+              <Text style={styles.label}>Reminder title *</Text>
+              <TextInput
+                accessibilityLabel="Reminder title"
+                value={title}
+                onChangeText={(value) => {
+                  setTitle(value);
+                  if (value.trim()) {
+                    setErrors((current) => ({ ...current, title: undefined }));
+                  }
+                }}
+                placeholder="e.g. Car insurance renewal"
+                placeholderTextColor="#A4ADA6"
+                style={[styles.input, errors.title && styles.inputError]}
+              />
+              {errors.title ? <Text style={styles.errorText}>{errors.title}</Text> : null}
+            </>
+          ) : null}
 
           <Text style={styles.label}>Category *</Text>
           <Pressable
@@ -174,10 +207,66 @@ export default function AddReminderScreen({
           </Pressable>
           {errors.category ? <Text style={styles.errorText}>{errors.category}</Text> : null}
 
-          <Text style={styles.label}>Expiry date *</Text>
+          {category === 'OTT & Subscriptions' ? (
+            <>
+              <Text style={styles.label}>Service name *</Text>
+              <TextInput
+                accessibilityLabel="Service name"
+                value={serviceName}
+                onChangeText={(value) => {
+                  setServiceName(value);
+                  if (value.trim()) {
+                    setErrors((current) => ({ ...current, serviceName: undefined }));
+                  }
+                }}
+                placeholder="e.g. Netflix"
+                placeholderTextColor="#A4ADA6"
+                style={[styles.input, errors.serviceName && styles.inputError]}
+              />
+              {errors.serviceName ? <Text style={styles.errorText}>{errors.serviceName}</Text> : null}
+
+              <Text style={styles.label}>Plan name <Text style={styles.optional}>optional</Text></Text>
+              <TextInput
+                accessibilityLabel="Plan name"
+                value={planName}
+                onChangeText={setPlanName}
+                placeholder="e.g. Premium"
+                placeholderTextColor="#A4ADA6"
+                style={styles.input}
+              />
+
+              <Text style={styles.label}>Subscription amount <Text style={styles.optional}>optional</Text></Text>
+              <TextInput
+                accessibilityLabel="Subscription amount"
+                value={subscriptionAmount}
+                onChangeText={setSubscriptionAmount}
+                placeholder="e.g. 649"
+                placeholderTextColor="#A4ADA6"
+                keyboardType="decimal-pad"
+                style={styles.input}
+              />
+
+              <Text style={styles.label}>Billing cycle</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Select billing cycle"
+                onPress={() => setShowBillingCyclePicker(true)}
+                style={({ pressed }) => [styles.select, pressed && styles.pressed]}
+              >
+                <Text style={styles.selectValue}>{billingCycle}</Text>
+                <Text style={styles.selectChevron}>⌄</Text>
+              </Pressable>
+            </>
+          ) : null}
+
+          <Text style={styles.label}>
+            {category === 'OTT & Subscriptions' ? 'Next renewal date *' : 'Expiry date *'}
+          </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Select expiry date"
+            accessibilityLabel={category === 'OTT & Subscriptions'
+              ? 'Select next renewal date'
+              : 'Select expiry date'}
             onPress={openDatePicker}
             style={({ pressed }) => [
               styles.select,
@@ -234,6 +323,50 @@ export default function AddReminderScreen({
           </Pressable>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={showBillingCyclePicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowBillingCyclePicker(false)}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close billing cycle selector"
+          style={styles.modalBackdrop}
+          onPress={() => setShowBillingCyclePicker(false)}
+        >
+          <Pressable style={styles.categorySheet} onPress={() => undefined}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Choose a billing cycle</Text>
+            {OTT_BILLING_CYCLES.map((item) => (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                onPress={() => {
+                  setBillingCycle(item);
+                  setShowBillingCyclePicker(false);
+                }}
+                style={({ pressed }) => [
+                  styles.categoryRow,
+                  billingCycle === item && styles.categoryRowSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    billingCycle === item && styles.categoryTextSelected,
+                  ]}
+                >
+                  {item}
+                </Text>
+                {billingCycle === item ? <Text style={styles.categoryCheck}>✓</Text> : null}
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={showCategoryPicker}

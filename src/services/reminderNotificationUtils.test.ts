@@ -148,3 +148,31 @@ test('development test notification is neither reconciled nor cancelled', () => 
   assert.equal(plan.obsoleteIdentifiers.length, 0);
   assert.equal(plan.missing.length, 5);
 });
+
+test('editing an OTT renewal date changes its desired notification dates', () => {
+  const original = {
+    ...reminder,
+    id: 'ott-1',
+    title: 'Netflix',
+    category: 'OTT & Subscriptions' as const,
+    expiryDate: new Date(2028, 2, 15, 0, 0, 0),
+  };
+  const edited = {
+    ...original,
+    expiryDate: new Date(2028, 4, 20, 0, 0, 0),
+  };
+  const now = new Date(2026, 0, 1, 8, 0, 0);
+
+  const originalSchedules = getDesiredNotificationIdentifiers([original], now).schedules;
+  const editedSchedules = getDesiredNotificationIdentifiers([edited], now).schedules;
+
+  assert.notDeepEqual(
+    originalSchedules.map((schedule) => schedule.notificationDate.toISOString()),
+    editedSchedules.map((schedule) => schedule.notificationDate.toISOString()),
+  );
+  assert.equal(
+    editedSchedules.every((schedule) =>
+      schedule.identifier.startsWith('renewmate-ott-1-')),
+    true,
+  );
+});

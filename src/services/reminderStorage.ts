@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   REMINDER_CATEGORIES,
+  OTT_BILLING_CYCLES,
   type Reminder,
   type ReminderCategory,
+  type OttBillingCycle,
 } from '../types/reminder';
 
 export const REMINDER_STORAGE_KEY = '@renewmate/reminders';
@@ -14,12 +16,23 @@ interface StoredReminder {
   expiryDate: string;
   notes?: string;
   completed?: boolean;
+  serviceName?: string;
+  planName?: string;
+  subscriptionAmount?: string;
+  billingCycle?: OttBillingCycle;
 }
 
 function isReminderCategory(value: unknown): value is ReminderCategory {
   return (
     typeof value === 'string' &&
     REMINDER_CATEGORIES.includes(value as ReminderCategory)
+  );
+}
+
+function isOttBillingCycle(value: unknown): value is OttBillingCycle {
+  return (
+    typeof value === 'string' &&
+    OTT_BILLING_CYCLES.includes(value as OttBillingCycle)
   );
 }
 
@@ -42,7 +55,11 @@ function isValidStoredReminder(value: unknown): value is StoredReminder {
     expiryDate !== null &&
     !Number.isNaN(expiryDate.getTime()) &&
     (reminder.notes === undefined || typeof reminder.notes === 'string') &&
-    (reminder.completed === undefined || typeof reminder.completed === 'boolean')
+    (reminder.completed === undefined || typeof reminder.completed === 'boolean') &&
+    (reminder.serviceName === undefined || typeof reminder.serviceName === 'string') &&
+    (reminder.planName === undefined || typeof reminder.planName === 'string') &&
+    (reminder.subscriptionAmount === undefined || typeof reminder.subscriptionAmount === 'string') &&
+    (reminder.billingCycle === undefined || isOttBillingCycle(reminder.billingCycle))
   );
 }
 
@@ -54,6 +71,10 @@ export async function saveReminders(reminders: Reminder[]): Promise<void> {
     expiryDate: reminder.expiryDate.toISOString(),
     ...(reminder.notes ? { notes: reminder.notes } : {}),
     ...(reminder.completed ? { completed: true } : {}),
+    ...(reminder.serviceName ? { serviceName: reminder.serviceName } : {}),
+    ...(reminder.planName ? { planName: reminder.planName } : {}),
+    ...(reminder.subscriptionAmount ? { subscriptionAmount: reminder.subscriptionAmount } : {}),
+    ...(reminder.billingCycle ? { billingCycle: reminder.billingCycle } : {}),
   }));
 
   await AsyncStorage.setItem(
@@ -89,5 +110,9 @@ export async function loadReminders(): Promise<Reminder[]> {
       expiryDate: new Date(reminder.expiryDate),
       ...(reminder.notes ? { notes: reminder.notes } : {}),
       ...(reminder.completed ? { completed: true } : {}),
+      ...(reminder.serviceName ? { serviceName: reminder.serviceName } : {}),
+      ...(reminder.planName ? { planName: reminder.planName } : {}),
+      ...(reminder.subscriptionAmount ? { subscriptionAmount: reminder.subscriptionAmount } : {}),
+      ...(reminder.billingCycle ? { billingCycle: reminder.billingCycle } : {}),
     }));
 }

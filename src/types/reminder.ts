@@ -4,10 +4,13 @@ export const REMINDER_CATEGORIES = [
   'Driving Licence',
   'Vehicle Servicing',
   'Health Insurance',
+  'OTT & Subscriptions',
   'Other',
 ] as const;
 
 export type ReminderCategory = (typeof REMINDER_CATEGORIES)[number];
+export const OTT_BILLING_CYCLES = ['Monthly', 'Yearly', 'Other'] as const;
+export type OttBillingCycle = (typeof OTT_BILLING_CYCLES)[number];
 
 export interface Reminder {
   id: string;
@@ -16,4 +19,8 @@ export interface Reminder {
   expiryDate: Date;
   notes?: string;
   completed?: boolean;
+  serviceName?: string;
+  planName?: string;
+  subscriptionAmount?: string;
+  billingCycle?: OttBillingCycle;
 }
