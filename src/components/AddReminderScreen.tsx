@@ -4,6 +4,7 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import {
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -19,12 +20,24 @@ import {
   type Reminder,
   type ReminderCategory,
   type OttBillingCycle,
+  type ReminderAttachment,
 } from '../types/reminder';
 import { isValidOptionalSubscriptionAmount } from '../services/reminderValidation';
+import ReminderAttachmentList from './ReminderAttachmentList';
+import {
+  getAttachmentValidationError,
+  getReminderAttachmentsValidationError,
+  MAX_REMINDER_ATTACHMENTS,
+} from '../services/reminderAttachmentUtils';
+import {
+  deleteReminderAttachmentFiles,
+  pickReminderImage,
+  pickReminderPdf,
+} from '../services/reminderAttachments';
 
 interface AddReminderScreenProps {
   onCancel: () => void;
-  onSave: (reminder: Reminder) => void;
+  onSave: (reminder: Reminder) => Promise<void> | void;
   initialReminder?: Reminder;
 }
 
@@ -71,6 +84,12 @@ export default function AddReminderScreen({
   const [billingCycle, setBillingCycle] = useState<OttBillingCycle>(
     initialReminder?.billingCycle ?? 'Monthly',
   );
+  const [attachments, setAttachments] = useState<ReminderAttachment[]>(
+    initialReminder?.attachments ?? [],
+  );
+  const [attachmentError, setAttachmentError] = useState<string>();
+  const [isPickingAttachment, setIsPickingAttachment] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [showBillingCyclePicker, setShowBillingCyclePicker] = useState(false);
@@ -103,10 +122,74 @@ export default function AddReminderScreen({
     }
   };
 
-  const handleSave = () => {
+  const addAttachment = async (
+    pick: () => Promise<ReminderAttachment | null>,
+  ) => {
+    if (attachments.length >= MAX_REMINDER_ATTACHMENTS) {
+      setAttachmentError(`A reminder can have up to ${MAX_REMINDER_ATTACHMENTS} attachments.`);
+      return;
+    }
+
+    setIsPickingAttachment(true);
+    setAttachmentError(undefined);
+    try {
+      const attachment = await pick();
+      if (!attachment) {
+        return;
+      }
+
+      const validationError = getAttachmentValidationError(attachments.length, attachment);
+      if (validationError) {
+        setAttachmentError(validationError);
+        return;
+      }
+
+      setAttachments((current) => [...current, attachment]);
+    } catch (error) {
+      setAttachmentError(
+        error instanceof Error ? error.message : 'The attachment could not be added.',
+      );
+    } finally {
+      setIsPickingAttachment(false);
+    }
+  };
+
+  const removeAttachment = (attachment: ReminderAttachment) => {
+    setAttachments((current) => current.filter((item) => item.id !== attachment.id));
+    setAttachmentError(undefined);
+    if (!initialReminder?.attachments?.some((item) => item.id === attachment.id)) {
+      void deleteReminderAttachmentFiles([attachment]).then((failures) => {
+        if (failures.length > 0) {
+          Alert.alert(
+            'Attachment removed',
+            `Its temporary file could not be cleaned up: ${failures.join(', ')}.`,
+          );
+        }
+      });
+    }
+  };
+
+  const handleCancel = async () => {
+    const originalIds = new Set(
+      (initialReminder?.attachments ?? []).map((attachment) => attachment.id),
+    );
+    const stagedAttachments = attachments.filter((item) => !originalIds.has(item.id));
+    const cleanupFailures = await deleteReminderAttachmentFiles(stagedAttachments);
+    if (cleanupFailures.length > 0) {
+      Alert.alert(
+        'Attachment cleanup incomplete',
+        `Some temporary files could not be removed: ${cleanupFailures.join(', ')}.`,
+      );
+    }
+    onCancel();
+  };
+
+  const handleSave = async () => {
     const nextErrors: FormErrors = {};
 
     const isOtt = category === 'OTT & Subscriptions';
+    const attachmentValidationError = getReminderAttachmentsValidationError(attachments);
+    setAttachmentError(attachmentValidationError ?? undefined);
 
     if (!isOtt && !title.trim()) {
       nextErrors.title = 'Enter a reminder title.';
@@ -138,29 +221,46 @@ export default function AddReminderScreen({
     }
 
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || !category || !expiryDate) {
+    if (
+      Object.keys(nextErrors).length > 0 ||
+      attachmentValidationError ||
+      !category ||
+      !expiryDate
+    ) {
       return;
     }
 
-    onSave({
-      id: initialReminder?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      title: isOtt ? serviceName.trim() : title.trim(),
-      category,
-      expiryDate,
-      notes: notes.trim() || undefined,
-      ...(initialReminder?.completed ? { completed: true } : {}),
-      ...(isOtt ? {
-        serviceName: serviceName.trim(),
-        ...(planName.trim() ? { planName: planName.trim() } : {}),
-        ...(subscriptionAmount.trim() ? { subscriptionAmount: subscriptionAmount.trim() } : {}),
-        billingCycle,
-      } : {}),
-    });
+    setIsSaving(true);
+    try {
+      await onSave({
+        id: initialReminder?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        title: isOtt ? serviceName.trim() : title.trim(),
+        category,
+        expiryDate,
+        notes: notes.trim() || undefined,
+        ...(initialReminder?.completed ? { completed: true } : {}),
+        ...(isOtt ? {
+          serviceName: serviceName.trim(),
+          ...(planName.trim() ? { planName: planName.trim() } : {}),
+          ...(subscriptionAmount.trim() ? { subscriptionAmount: subscriptionAmount.trim() } : {}),
+          billingCycle,
+        } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
+      });
+    } catch (error) {
+      Alert.alert(
+        'Could not save reminder',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <View style={styles.screen}>
       <ScrollView
+        pointerEvents={isSaving || isPickingAttachment ? 'none' : 'auto'}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -169,7 +269,8 @@ export default function AddReminderScreen({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cancel and return to dashboard"
-            onPress={onCancel}
+            disabled={isSaving || isPickingAttachment}
+            onPress={() => void handleCancel()}
             style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
           >
             <Text style={styles.backButtonText}>‹</Text>
@@ -280,6 +381,52 @@ export default function AddReminderScreen({
           ) : null}
 
           <Text style={styles.label}>
+            Attachments <Text style={styles.optional}>optional · {attachments.length}/{MAX_REMINDER_ATTACHMENTS}</Text>
+          </Text>
+          <View style={styles.attachmentButtons}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isPickingAttachment}
+              onPress={() => void addAttachment(() => pickReminderImage('camera'))}
+              style={({ pressed }) => [
+                styles.attachmentButton,
+                (pressed || isPickingAttachment) && styles.pressed,
+              ]}
+            >
+              <Text style={styles.attachmentButtonText}>Take photo</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isPickingAttachment}
+              onPress={() => void addAttachment(() => pickReminderImage('gallery'))}
+              style={({ pressed }) => [
+                styles.attachmentButton,
+                (pressed || isPickingAttachment) && styles.pressed,
+              ]}
+            >
+              <Text style={styles.attachmentButtonText}>Choose image</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isPickingAttachment}
+              onPress={() => void addAttachment(pickReminderPdf)}
+              style={({ pressed }) => [
+                styles.attachmentButton,
+                (pressed || isPickingAttachment) && styles.pressed,
+              ]}
+            >
+              <Text style={styles.attachmentButtonText}>Choose PDF</Text>
+            </Pressable>
+          </View>
+          {attachmentError ? (
+            <Text accessibilityRole="alert" style={styles.errorText}>{attachmentError}</Text>
+          ) : null}
+          <ReminderAttachmentList
+            attachments={attachments}
+            onRemove={removeAttachment}
+          />
+
+          <Text style={styles.label}>
             {category === 'OTT & Subscriptions' ? 'Next renewal date *' : 'Expiry date *'}
           </Text>
           <Pressable
@@ -329,17 +476,24 @@ export default function AddReminderScreen({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            onPress={onCancel}
+            disabled={isSaving || isPickingAttachment}
+            onPress={() => void handleCancel()}
             style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}
           >
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            disabled={isSaving || isPickingAttachment}
             onPress={handleSave}
-            style={({ pressed }) => [styles.saveButton, pressed && styles.savePressed]}
+            style={({ pressed }) => [
+              styles.saveButton,
+              (pressed || isSaving || isPickingAttachment) && styles.savePressed,
+            ]}
           >
-            <Text style={styles.saveButtonText}>{initialReminder ? 'Save Changes' : 'Save Reminder'}</Text>
+            <Text style={styles.saveButtonText}>
+              {isSaving ? 'Saving…' : initialReminder ? 'Save Changes' : 'Save Reminder'}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -457,6 +611,9 @@ const styles = StyleSheet.create({
   selectChevron: { color: '#6D7D74', fontSize: 20, marginBottom: 8 },
   calendarIcon: { color: '#5E756C', fontSize: 16 },
   notesInput: { height: 112, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, paddingHorizontal: 14, paddingTop: 13, color: '#19332F', backgroundColor: '#FCFDFC', fontSize: 14 },
+  attachmentButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  attachmentButton: { minHeight: 40, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, backgroundColor: '#FCFDFC', paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  attachmentButtonText: { color: '#345A50', fontSize: 12, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
   cancelButton: { flex: 1, height: 52, borderRadius: 7, borderWidth: 1, borderColor: '#CCD7CF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   cancelButtonText: { color: '#4F665E', fontSize: 14, fontWeight: '700' },

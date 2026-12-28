@@ -25,6 +25,14 @@
     "plugins": [
       "@react-native-community/datetimepicker",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow RenewMate to attach images you select.",
+          "cameraPermission": "Allow RenewMate to capture reminder attachments.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#D8785F",

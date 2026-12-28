@@ -27,6 +27,25 @@ const ottReminder = {
   billingCycle: 'Monthly' as const,
 };
 
+const attachments = [
+  {
+    id: 'image-1',
+    name: 'insurance-card.jpg',
+    type: 'image' as const,
+    mimeType: 'image/jpeg',
+    size: 34567,
+    uri: 'file:///documents/insurance-card.jpg',
+  },
+  {
+    id: 'pdf-1',
+    name: 'policy.pdf',
+    type: 'pdf' as const,
+    mimeType: 'application/pdf',
+    size: 76543,
+    uri: 'file:///documents/policy.pdf',
+  },
+];
+
 test('saves and loads OTT reminder fields', async () => {
   storage.clear();
 
@@ -38,6 +57,18 @@ test('saves and loads OTT reminder fields', async () => {
   assert.equal(loaded.subscriptionAmount, '649.99');
   assert.equal(loaded.billingCycle, 'Monthly');
   assert.equal(loaded.expiryDate.toISOString(), ottReminder.expiryDate.toISOString());
+});
+
+test('saves and loads attachment metadata without embedding file data', async () => {
+  storage.clear();
+  await saveReminders([{ ...ottReminder, attachments }]);
+
+  const serialized = JSON.parse(storage.get(REMINDER_STORAGE_KEY) ?? '[]');
+  assert.deepEqual(serialized[0].attachments, attachments);
+  assert.equal('base64' in serialized[0].attachments[0], false);
+
+  const [loaded] = await loadReminders();
+  assert.deepEqual(loaded.attachments, attachments);
 });
 
 test('loads existing insurance and PUC reminders without OTT fields', async () => {
@@ -63,6 +94,8 @@ test('loads existing insurance and PUC reminders without OTT fields', async () =
   assert.equal(loaded[1].category, 'PUC');
   assert.equal(loaded[0].serviceName, undefined);
   assert.equal(loaded[1].billingCycle, undefined);
+  assert.equal(loaded[0].attachments, undefined);
+  assert.equal(loaded[1].attachments, undefined);
 });
 
 test('persists edited OTT details', async () => {
@@ -87,6 +120,34 @@ test('persists edited OTT details', async () => {
   assert.equal(reloaded.billingCycle, 'Yearly');
 });
 
+test('persists attachment edits while preserving unchanged file paths', async () => {
+  storage.clear();
+  await saveReminders([{ ...ottReminder, attachments }]);
+
+  const [loaded] = await loadReminders();
+  const edited = {
+    ...loaded,
+    attachments: [
+      { ...attachments[1], name: 'updated-policy.pdf' },
+      {
+        id: 'image-2',
+        name: 'new-card.jpg',
+        type: 'image' as const,
+        mimeType: 'image/jpeg',
+        size: 45678,
+        uri: 'file:///cache/new-card.jpg',
+      },
+    ],
+  };
+  await saveReminders([edited]);
+
+  const [reloaded] = await loadReminders();
+  assert.equal(reloaded.attachments?.length, 2);
+  assert.equal(reloaded.attachments?.[0].name, 'updated-policy.pdf');
+  assert.equal(reloaded.attachments?.[0].uri, attachments[1].uri);
+  assert.equal(reloaded.attachments?.[1].uri, 'file:///cache/new-card.jpg');
+});
+
 test('safely loads OTT reminders with missing or malformed optional fields', async () => {
   storage.set(REMINDER_STORAGE_KEY, JSON.stringify([
     {
@@ -104,6 +165,10 @@ test('safely loads OTT reminders with missing or malformed optional fields', asy
       planName: [],
       subscriptionAmount: {},
       billingCycle: 'Weekly',
+      attachments: [
+        { id: 'broken', name: 'bad.pdf', type: 'pdf', mimeType: 'application/pdf', size: -2, uri: '' },
+        attachments[0],
+      ],
     },
   ]));
 
@@ -117,4 +182,5 @@ test('safely loads OTT reminders with missing or malformed optional fields', asy
   assert.equal(loaded[1].planName, undefined);
   assert.equal(loaded[1].subscriptionAmount, undefined);
   assert.equal(loaded[1].billingCycle, undefined);
+  assert.deepEqual(loaded[1].attachments, [attachments[0]]);
 });

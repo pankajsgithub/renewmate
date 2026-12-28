@@ -19,6 +19,11 @@ import {
 } from './src/services/reminderManagement';
 import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import { isValidRenewMateNotificationData } from './src/services/reminderNotificationUtils';
+import { getRemovedReminderAttachments } from './src/services/reminderAttachmentUtils';
+import {
+  deleteReminderAttachmentFiles,
+  persistNewReminderAttachments,
+} from './src/services/reminderAttachments';
 import type { Reminder } from './src/types/reminder';
 
 function getGreeting() {
@@ -122,40 +127,88 @@ export default function App() {
       return;
     }
 
+    const previousReminder = screen === 'edit'
+      ? reminders.find((item) => item.id === reminder.id)
+      : undefined;
+    let persistedAttachments: Awaited<ReturnType<typeof persistNewReminderAttachments>>;
+    try {
+      persistedAttachments = await persistNewReminderAttachments(
+        reminder.attachments ?? [],
+        previousReminder?.attachments ?? [],
+      );
+    } catch (error) {
+      Alert.alert(
+        'Could not save attachments',
+        error instanceof Error ? error.message : 'Please try attaching the files again.',
+      );
+      return;
+    }
+
+    const savedReminder = {
+      ...reminder,
+      ...(persistedAttachments.attachments.length > 0
+        ? { attachments: persistedAttachments.attachments }
+        : { attachments: undefined }),
+    };
     const nextReminders = screen === 'edit'
-      ? updateReminder(reminders, reminder)
-      : createReminder(reminders, reminder);
+      ? updateReminder(reminders, savedReminder)
+      : createReminder(reminders, savedReminder);
 
     try {
       await saveReminders(nextReminders);
-      setReminders(nextReminders);
-      setScreen('dashboard');
-      setEditingReminder(null);
-      try {
-        if (screen === 'edit') {
-          await cancelNotificationsForReminder(reminder.id);
-        }
-        const notificationResult = await reconcileReminderNotifications(nextReminders);
-        if (notificationResult.failedCount > 0) {
-          Alert.alert(
-            'Reminder saved with notification issues',
-            'The reminder is saved, but some notification schedules could not be updated.',
-          );
-        }
-      } catch (error) {
-        Alert.alert(
-          'Reminder saved without notifications',
-          error instanceof Error
-            ? error.message
-            : 'The reminder was saved, but notifications could not be scheduled.',
-        );
-      }
     } catch {
+      const cleanupFailures = await deleteReminderAttachmentFiles(
+        persistedAttachments.created,
+      );
       Alert.alert(
         'Could not save reminder',
-        'The reminder was not saved. Please check device storage and try again.',
+        cleanupFailures.length > 0
+          ? `The reminder was not saved. Some new files could not be cleaned up: ${cleanupFailures.join(', ')}.`
+          : 'The reminder was not saved. Please check device storage and try again.',
+      );
+      return;
+    }
+
+    setReminders(nextReminders);
+    setScreen('dashboard');
+    setEditingReminder(null);
+
+    const removedAttachments = getRemovedReminderAttachments(
+      previousReminder?.attachments ?? [],
+      persistedAttachments.attachments,
+    );
+    const cleanupFailures = await deleteReminderAttachmentFiles(removedAttachments);
+    const stagedCleanupFailures = await deleteReminderAttachmentFiles(
+      persistedAttachments.staged,
+    );
+    if (cleanupFailures.length > 0 || stagedCleanupFailures.length > 0) {
+      const failedNames = [...cleanupFailures, ...stagedCleanupFailures];
+      Alert.alert(
+        'Reminder saved',
+        `Some attachment files could not be cleaned up: ${failedNames.join(', ')}.`,
       );
     }
+
+    try {
+      if (screen === 'edit') {
+        await cancelNotificationsForReminder(reminder.id);
+      }
+      const notificationResult = await reconcileReminderNotifications(nextReminders);
+      if (notificationResult.failedCount > 0) {
+        Alert.alert(
+          'Reminder saved with notification issues',
+          'The reminder is saved, but some notification schedules could not be updated.',
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        'Reminder saved without notifications',
+        error instanceof Error
+          ? error.message
+          : 'The reminder was saved, but notifications could not be scheduled.',
+      );
+    }
+
   };
 
   const openAddReminder = () => {
@@ -188,10 +241,31 @@ export default function App() {
             const nextReminders = deleteReminder(reminders, reminder.id);
             try {
               await saveReminders(nextReminders);
-              await cancelNotificationsForReminder(reminder.id);
               setReminders(nextReminders);
             } catch {
               Alert.alert('Could not delete reminder', 'Please try again.');
+              return;
+            }
+
+            try {
+              await cancelNotificationsForReminder(reminder.id);
+            } catch (error) {
+              Alert.alert(
+                'Reminder deleted',
+                error instanceof Error
+                  ? `Its notifications could not be canceled: ${error.message}`
+                  : 'Its pending notifications could not be canceled.',
+              );
+            }
+
+            const cleanupFailures = await deleteReminderAttachmentFiles(
+              reminder.attachments ?? [],
+            );
+            if (cleanupFailures.length > 0) {
+              Alert.alert(
+                'Reminder deleted',
+                `Some attachment files could not be removed: ${cleanupFailures.join(', ')}.`,
+              );
             }
           },
         },

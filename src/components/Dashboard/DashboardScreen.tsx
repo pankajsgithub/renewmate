@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { scheduleTestNotification } from '../../services/reminderNotifications';
 import type { Reminder } from '../../types/reminder';
+import ReminderAttachmentList from '../ReminderAttachmentList';
 import styles from './Dashboard.styles';
 
 interface DashboardScreenProps {
@@ -221,6 +222,9 @@ export default function DashboardScreen({
                       ) : null}
                       {reminder.notes ? (
                         <Text style={styles.reminderNotes}>{reminder.notes}</Text>
+                      ) : null}
+                      {reminder.attachments?.length ? (
+                        <ReminderAttachmentList attachments={reminder.attachments} />
                       ) : null}
                       <Text style={styles.reminderState}>
                         {reminder.completed
