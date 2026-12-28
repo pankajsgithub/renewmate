@@ -43,14 +43,17 @@ export default function DashboardScreen({
         <View style={styles.header}>
           <View style={styles.brand}>
             <Image
-              source={require('../../../assets/icon.png')}
+              source={require('../../../assets/android-icon-foreground.png')}
               style={styles.brandMark}
               resizeMode="contain"
               accessibilityLabel="Yaadly logo"
             />
-            <View>
+            <View style={styles.brandCopy}>
               <Text style={styles.brandName}>Yaadly</Text>
-              <Text style={styles.brandCaption}>NEVER MISS WHAT MATTERS</Text>
+              <View style={styles.brandCaptionRow}>
+                <View style={styles.brandAccent} />
+                <Text style={styles.brandCaption}>NEVER MISS WHAT MATTERS</Text>
+              </View>
             </View>
           </View>
         </View>

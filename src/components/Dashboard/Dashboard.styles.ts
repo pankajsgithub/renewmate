@@ -5,7 +5,7 @@ const styles = StyleSheet.create({
   fixedContent: {
     flexShrink: 0,
     paddingHorizontal: 20,
-    paddingTop: 38,
+    paddingTop: 26,
   },
   listScroll: {
     flex: 1,
@@ -48,8 +48,8 @@ const styles = StyleSheet.create({
   },
 
   welcome: {
-    marginTop: 30,
-    marginBottom: 22,
+    marginTop: 24,
+    marginBottom: 20,
   },
 
   header: {
@@ -63,29 +63,40 @@ const styles = StyleSheet.create({
     gap: 11,
   },
   brandMark: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: '#173C35',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 54,
+    height: 54,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E8EDE7',
   },
-  brandMarkText: {
-    color: '#F2D77B',
-    fontSize: 22,
-    fontWeight: '700',
+  brandCopy: {
+    gap: 1,
   },
   brandName: {
     color: '#19332F',
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '700',
+    letterSpacing: -0.3,
+    lineHeight: 24,
+  },
+  brandCaptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 3,
+  },
+  brandAccent: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#C8A65A',
   },
   brandCaption: {
     color: '#7D8B83',
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 1.1,
-    marginTop: 3,
+    letterSpacing: 1,
   },
   eyebrow: {
     color: '#53756A',
@@ -96,9 +107,10 @@ const styles = StyleSheet.create({
   },
   greeting: {
     color: '#233D37',
-    fontSize: 25,
-    fontWeight: '400',
-    lineHeight: 31,
+    fontSize: 26,
+    fontWeight: '500',
+    lineHeight: 33,
+    letterSpacing: -0.5,
   },
   welcomeCopy: {
     color: '#738078',
@@ -162,13 +174,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 26,
+    marginTop: 22,
     marginBottom: 14,
   },
   sectionTitle: {
     color: '#19332F',
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '700',
+    letterSpacing: -0.3,
   },
   sectionActions: {
     flexDirection: 'row',
