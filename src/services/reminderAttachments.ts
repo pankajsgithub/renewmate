@@ -5,11 +5,13 @@ import * as ImagePicker from 'expo-image-picker';
 import type { ReminderAttachment } from '../types/reminder';
 import {
   deleteAttachmentFiles,
-  getNewReminderAttachments,
   MAX_PDF_ATTACHMENT_SIZE,
 } from './reminderAttachmentUtils';
+import {
+  persistNewReminderAttachments as persistAttachments,
+  type AttachmentFileStore,
+} from './reminderAttachmentLifecycle';
 
-const ATTACHMENTS_DIRECTORY = 'renewmate-attachments';
 const MAX_IMAGE_DIMENSION = 1600;
 const JPEG_COMPRESSION_QUALITY = 0.78;
 
@@ -129,74 +131,33 @@ export async function pickReminderPdf(): Promise<ReminderAttachment | null> {
   };
 }
 
-export interface PersistedReminderAttachments {
-  attachments: ReminderAttachment[];
-  created: ReminderAttachment[];
-  staged: ReminderAttachment[];
-}
-
 export async function persistNewReminderAttachments(
   attachments: ReminderAttachment[],
   previousAttachments: ReminderAttachment[],
-): Promise<PersistedReminderAttachments> {
-  if (attachments.length === 0) {
-    return { attachments: [], created: [], staged: [] };
-  }
-
-  const staged = getNewReminderAttachments(previousAttachments, attachments);
-  const newAttachments = new Set(staged.map((attachment) => attachment.id));
-  const directory = new Directory(Paths.document, ATTACHMENTS_DIRECTORY);
-  const created: ReminderAttachment[] = [];
-
-  try {
-    directory.create({ idempotent: true, intermediates: true });
-
-    const persisted: ReminderAttachment[] = [];
-    for (const attachment of attachments) {
-      const previous = previousAttachments.find((item) => item.id === attachment.id);
-      if (previous) {
-        persisted.push({ ...attachment, uri: previous.uri });
-        continue;
-      }
-
-      if (!newAttachments.has(attachment.id)) {
-        throw new Error(`Attachment ${attachment.name} could not be matched.`);
-      }
-
-      const source = new File(attachment.uri);
-      if (!source.exists) {
-        throw new Error(`${attachment.name} is no longer available. Please attach it again.`);
-      }
-
-      const destination = new File(
+): Promise<{
+  attachments: ReminderAttachment[];
+  created: ReminderAttachment[];
+  staged: ReminderAttachment[];
+}> {
+  const directory = new Directory(Paths.document, 'renewmate-attachments');
+  const fileStore: AttachmentFileStore = {
+    ensureDirectory: () => directory.create({ idempotent: true, intermediates: true }),
+    fileExists: (uri) => new File(uri).exists,
+    createDestinationUri: (type) =>
+      new File(
         directory,
-        `${createAttachmentId()}.${attachment.type === 'pdf' ? 'pdf' : 'jpg'}`,
-      );
-      const savedAttachment = {
-        ...attachment,
-        uri: destination.uri,
-      };
-      created.push(savedAttachment);
-      await source.copy(destination);
-      const copiedAttachment = {
-        ...savedAttachment,
-        size: destination.size ?? attachment.size,
-      };
-      created[created.length - 1] = copiedAttachment;
-      persisted.push(copiedAttachment);
-    }
+        `${createAttachmentId()}.${type === 'pdf' ? 'pdf' : 'jpg'}`,
+      ).uri,
+    copyFile: async (sourceUri, destinationUri) => {
+      await new File(sourceUri).copy(new File(destinationUri));
+    },
+    getFileSize: (uri) => new File(uri).size,
+    deleteFile: async (uri) => {
+      await new File(uri).delete();
+    },
+  };
 
-    return { attachments: persisted, created, staged };
-  } catch (error) {
-    const cleanupFailures = await deleteReminderAttachmentFiles(created);
-    const message = error instanceof Error ? error.message : 'Unknown file operation error.';
-    if (cleanupFailures.length > 0) {
-      throw new Error(
-        `${message} Some temporary attachment copies could not be removed: ${cleanupFailures.join(', ')}.`,
-      );
-    }
-    throw new Error(message);
-  }
+  return persistAttachments(attachments, previousAttachments, fileStore);
 }
 
 export async function deleteReminderAttachmentFiles(

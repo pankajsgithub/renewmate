@@ -19,7 +19,7 @@ import {
 } from './src/services/reminderManagement';
 import { loadReminders, saveReminders } from './src/services/reminderStorage';
 import { isValidRenewMateNotificationData } from './src/services/reminderNotificationUtils';
-import { getRemovedReminderAttachments } from './src/services/reminderAttachmentUtils';
+import { commitReminderAttachments } from './src/services/reminderAttachmentLifecycle';
 import {
   deleteReminderAttachmentFiles,
   persistNewReminderAttachments,
@@ -130,41 +130,26 @@ export default function App() {
     const previousReminder = screen === 'edit'
       ? reminders.find((item) => item.id === reminder.id)
       : undefined;
-    let persistedAttachments: Awaited<ReturnType<typeof persistNewReminderAttachments>>;
+    let nextReminders: Reminder[];
+    let cleanupFailures: string[];
     try {
-      persistedAttachments = await persistNewReminderAttachments(
-        reminder.attachments ?? [],
-        previousReminder?.attachments ?? [],
-      );
+      const result = await commitReminderAttachments(reminder, previousReminder, {
+        persist: persistNewReminderAttachments,
+        save: async (savedReminder) => {
+          nextReminders = screen === 'edit'
+            ? updateReminder(reminders, savedReminder)
+            : createReminder(reminders, savedReminder);
+          await saveReminders(nextReminders);
+          return nextReminders;
+        },
+        deleteFiles: deleteReminderAttachmentFiles,
+      });
+      nextReminders = result.savedValue;
+      cleanupFailures = result.cleanupFailures;
     } catch (error) {
       Alert.alert(
-        'Could not save attachments',
-        error instanceof Error ? error.message : 'Please try attaching the files again.',
-      );
-      return;
-    }
-
-    const savedReminder = {
-      ...reminder,
-      ...(persistedAttachments.attachments.length > 0
-        ? { attachments: persistedAttachments.attachments }
-        : { attachments: undefined }),
-    };
-    const nextReminders = screen === 'edit'
-      ? updateReminder(reminders, savedReminder)
-      : createReminder(reminders, savedReminder);
-
-    try {
-      await saveReminders(nextReminders);
-    } catch {
-      const cleanupFailures = await deleteReminderAttachmentFiles(
-        persistedAttachments.created,
-      );
-      Alert.alert(
         'Could not save reminder',
-        cleanupFailures.length > 0
-          ? `The reminder was not saved. Some new files could not be cleaned up: ${cleanupFailures.join(', ')}.`
-          : 'The reminder was not saved. Please check device storage and try again.',
+        error instanceof Error ? error.message : 'Please try again.',
       );
       return;
     }
@@ -173,19 +158,10 @@ export default function App() {
     setScreen('dashboard');
     setEditingReminder(null);
 
-    const removedAttachments = getRemovedReminderAttachments(
-      previousReminder?.attachments ?? [],
-      persistedAttachments.attachments,
-    );
-    const cleanupFailures = await deleteReminderAttachmentFiles(removedAttachments);
-    const stagedCleanupFailures = await deleteReminderAttachmentFiles(
-      persistedAttachments.staged,
-    );
-    if (cleanupFailures.length > 0 || stagedCleanupFailures.length > 0) {
-      const failedNames = [...cleanupFailures, ...stagedCleanupFailures];
+    if (cleanupFailures.length > 0) {
       Alert.alert(
         'Reminder saved',
-        `Some attachment files could not be cleaned up: ${failedNames.join(', ')}.`,
+        `Some attachment files could not be cleaned up: ${cleanupFailures.join(', ')}.`,
       );
     }
 

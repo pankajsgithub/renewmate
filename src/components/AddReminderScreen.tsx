@@ -1,6 +1,6 @@
 import DateTimePicker, {
   DateTimePickerAndroid,
-  type DateTimePickerEvent,
+  type DateTimePickerChangeEvent,
 } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import {
@@ -103,23 +103,19 @@ export default function AddReminderScreen({
         value: expiryDate ?? minimumDate,
         minimumDate,
         mode: 'date',
-        onChange: (_event: DateTimePickerEvent, selectedDate?: Date) => {
-          if (selectedDate) {
-            setExpiryDate(selectedDate);
-            setErrors((current) => ({ ...current, expiryDate: undefined }));
-          }
-        },
+        onValueChange: handleDateValueChange,
       });
       return;
     }
     setShowDatePicker(true);
   };
 
-  const handleDateChange = (_event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (selectedDate) {
-      setExpiryDate(selectedDate);
-      setErrors((current) => ({ ...current, expiryDate: undefined }));
-    }
+  const handleDateValueChange = (
+    _event: DateTimePickerChangeEvent,
+    selectedDate: Date,
+  ) => {
+    setExpiryDate(selectedDate);
+    setErrors((current) => ({ ...current, expiryDate: undefined }));
   };
 
   const addAttachment = async (
@@ -456,7 +452,7 @@ export default function AddReminderScreen({
               mode="date"
               display="spinner"
               minimumDate={minimumDate}
-              onChange={handleDateChange}
+              onValueChange={handleDateValueChange}
             />
           ) : null}
 
