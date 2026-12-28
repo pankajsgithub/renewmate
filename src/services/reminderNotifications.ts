@@ -63,8 +63,8 @@ export async function createNotificationChannel(): Promise<void> {
 
   try {
     await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
-      name: 'Renewal reminders',
-      description: 'Upcoming renewal reminders from RenewMate',
+      name: 'Yaadly reminders',
+      description: 'Upcoming reminders from Yaadly',
       importance: AndroidImportance.HIGH,
     });
     androidChannelCreated = true;
@@ -103,8 +103,8 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 
   return new Promise((resolve) => {
     Alert.alert(
-      'Renewal notifications',
-      'RenewMate uses notifications to remind you about important renewals before they expire.',
+      'Yaadly notifications',
+      'Yaadly uses notifications to remind you about important dates before they are due.',
       [
         {
           text: 'Not now',
@@ -169,7 +169,7 @@ async function reconcileNotificationsNow(reminders: Reminder[]): Promise<Reconci
     async (schedule) => {
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: 'RenewMate - Upcoming Renewal',
+          title: 'Yaadly - Reminder',
           body: getReminderNotificationMessage(schedule.reminder, schedule.daysBefore),
           data: {
             source: NOTIFICATION_SOURCE,
@@ -233,8 +233,8 @@ export async function scheduleTestNotification(): Promise<void> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'RenewMate - Test Notification',
-      body: 'Your RenewMate notification setup is working.',
+      title: 'Yaadly - Test Notification',
+      body: 'Your Yaadly notification setup is working.',
       data: {
         source: NOTIFICATION_SOURCE,
         reminderId: 'development-test',
