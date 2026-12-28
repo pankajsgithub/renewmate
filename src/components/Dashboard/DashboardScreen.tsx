@@ -196,13 +196,19 @@ export default function DashboardScreen({
                 : isOverdue
                   ? styles.overdueDateText
                   : styles.upcomingDateText;
+              const reminderRowStyle = reminder.completed
+                ? styles.completedReminderRow
+                : isOverdue
+                  ? styles.overdueReminderRow
+                  : styles.upcomingReminderRow;
 
               return (
-                <View key={reminder.id} style={styles.reminderItem}>
+                <View key={reminder.id} style={[styles.reminderItem, reminderRowStyle]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: isExpanded }}
                     accessibilityLabel={`${reminder.title}, ${reminder.category}, due ${formattedDate}. ${isExpanded ? 'Collapse details' : 'Expand details'}`}
+                    accessibilityHint="Tap to show or hide reminder details."
                     onPress={() => setExpandedReminderId(isExpanded ? null : reminder.id)}
                     style={({ pressed }) => [styles.reminderSummary, pressed && styles.reminderPressed]}
                   >
@@ -214,8 +220,26 @@ export default function DashboardScreen({
                         {reminder.category}
                       </Text>
                     </View>
-                    <View style={[styles.reminderDateBadge, dateBadgeStyle]}>
-                      <Text style={[styles.reminderDate, dateTextStyle]}>{formattedDate}</Text>
+                    <View style={styles.reminderTrailing}>
+                      <View style={[styles.reminderDateBadge, dateBadgeStyle]}>
+                        <Text style={[styles.reminderDate, dateTextStyle]}>{formattedDate}</Text>
+                      </View>
+                      <View style={styles.expandIndicator}>
+                        <View
+                          style={[
+                            styles.expandIndicatorArm,
+                            styles.expandIndicatorLeftArm,
+                            isExpanded && styles.expandIndicatorLeftArmExpanded,
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.expandIndicatorArm,
+                            styles.expandIndicatorRightArm,
+                            isExpanded && styles.expandIndicatorRightArmExpanded,
+                          ]}
+                        />
+                      </View>
                     </View>
                   </Pressable>
 

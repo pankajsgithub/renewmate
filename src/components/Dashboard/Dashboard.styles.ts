@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   reminderPressed: {
-    backgroundColor: palette.surfaceMuted,
+    opacity: 0.78,
   },
   reminderExpanded: {
     borderTopWidth: 1,
@@ -182,17 +182,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionAddButton: {
-    minHeight: 30,
-    borderRadius: 15,
-    backgroundColor: palette.primarySoft,
-    paddingHorizontal: 11,
+    minHeight: 36,
+    borderRadius: 18,
+    backgroundColor: palette.primary,
+    paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sectionAddText: {
-    color: palette.primary,
-    fontSize: 11,
+    color: palette.surface,
+    fontSize: 12,
     fontWeight: '700',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   sectionCount: {
     color: palette.muted,
@@ -341,9 +343,51 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
     overflow: 'hidden',
   },
+  upcomingReminderRow: {
+    backgroundColor: palette.upcomingRow,
+  },
+  overdueReminderRow: {
+    backgroundColor: palette.overdueRow,
+  },
+  completedReminderRow: {
+    backgroundColor: palette.surfaceMuted,
+  },
   reminderSummaryText: {
     flex: 1,
     minWidth: 0,
+  },
+  reminderTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  expandIndicator: {
+    width: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  expandIndicatorArm: {
+    position: 'absolute',
+    top: 5,
+    width: 2,
+    height: 7,
+    borderRadius: 1,
+    backgroundColor: palette.primary,
+  },
+  expandIndicatorLeftArm: {
+    left: 6,
+    transform: [{ rotate: '-45deg' }],
+  },
+  expandIndicatorRightArm: {
+    right: 6,
+    transform: [{ rotate: '45deg' }],
+  },
+  expandIndicatorLeftArmExpanded: {
+    transform: [{ rotate: '45deg' }],
+  },
+  expandIndicatorRightArmExpanded: {
+    transform: [{ rotate: '-45deg' }],
   },
   reminderTopRow: {
     flexDirection: 'row',
