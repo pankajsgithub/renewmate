@@ -34,6 +34,7 @@ import {
   pickReminderImage,
   pickReminderPdf,
 } from '../services/reminderAttachments';
+import { palette } from '../theme/colors';
 
 interface AddReminderScreenProps {
   onCancel: () => void;
@@ -291,7 +292,7 @@ export default function AddReminderScreen({
                   }
                 }}
                 placeholder="e.g. Car insurance renewal"
-                placeholderTextColor="#A4ADA6"
+                placeholderTextColor={palette.subtle}
                 style={[styles.input, errors.title && styles.inputError]}
               />
               {errors.title ? <Text style={styles.errorText}>{errors.title}</Text> : null}
@@ -329,7 +330,7 @@ export default function AddReminderScreen({
                   }
                 }}
                 placeholder="e.g. Netflix"
-                placeholderTextColor="#A4ADA6"
+                placeholderTextColor={palette.subtle}
                 style={[styles.input, errors.serviceName && styles.inputError]}
               />
               {errors.serviceName ? <Text style={styles.errorText}>{errors.serviceName}</Text> : null}
@@ -340,7 +341,7 @@ export default function AddReminderScreen({
                 value={planName}
                 onChangeText={setPlanName}
                 placeholder="e.g. Premium"
-                placeholderTextColor="#A4ADA6"
+                placeholderTextColor={palette.subtle}
                 style={styles.input}
               />
 
@@ -355,7 +356,7 @@ export default function AddReminderScreen({
                   }
                 }}
                 placeholder="e.g. 649"
-                placeholderTextColor="#A4ADA6"
+                placeholderTextColor={palette.subtle}
                 keyboardType="decimal-pad"
                 style={[styles.input, errors.subscriptionAmount && styles.inputError]}
               />
@@ -462,7 +463,7 @@ export default function AddReminderScreen({
             value={notes}
             onChangeText={setNotes}
             placeholder="Add a policy number or any useful detail"
-            placeholderTextColor="#A4ADA6"
+            placeholderTextColor={palette.subtle}
             multiline
             textAlignVertical="top"
             style={styles.notesInput}
@@ -587,42 +588,42 @@ export default function AddReminderScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F5F7F2' },
-  content: { paddingHorizontal: 22, paddingTop: 58, paddingBottom: 36 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
-  backButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5EBE4', alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { color: '#19332F', fontSize: 31, lineHeight: 34, marginTop: -3 },
+  screen: { flex: 1, backgroundColor: palette.background },
+  content: { paddingHorizontal: 18, paddingTop: 32, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 },
+  backButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center' },
+  backButtonText: { color: palette.ink, fontSize: 31, lineHeight: 34, marginTop: -3 },
   pressed: { opacity: 0.72 },
-  eyebrow: { color: '#53756A', fontSize: 9, fontWeight: '700', letterSpacing: 1.3, marginBottom: 3 },
-  headerTitle: { color: '#19332F', fontSize: 24, fontWeight: '700' },
-  formCard: { backgroundColor: '#FFFFFF', borderRadius: 8, borderWidth: 1, borderColor: '#E9EDE7', padding: 18 },
-  label: { color: '#19332F', fontSize: 13, fontWeight: '700', marginBottom: 8, marginTop: 15 },
-  optional: { color: '#98A39C', fontWeight: '400' },
-  input: { height: 52, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, paddingHorizontal: 14, color: '#19332F', backgroundColor: '#FCFDFC', fontSize: 14 },
-  inputError: { borderColor: '#C96F58' },
-  errorText: { color: '#B85D48', fontSize: 12, marginTop: 6 },
-  select: { height: 52, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, paddingHorizontal: 14, backgroundColor: '#FCFDFC', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  selectValue: { color: '#19332F', fontSize: 14 },
-  selectPlaceholder: { color: '#A4ADA6', fontSize: 14 },
-  selectChevron: { color: '#6D7D74', fontSize: 20, marginBottom: 8 },
-  calendarIcon: { color: '#5E756C', fontSize: 16 },
-  notesInput: { height: 112, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, paddingHorizontal: 14, paddingTop: 13, color: '#19332F', backgroundColor: '#FCFDFC', fontSize: 14 },
+  eyebrow: { color: palette.primary, fontSize: 9, fontWeight: '700', letterSpacing: 1.3, marginBottom: 3 },
+  headerTitle: { color: palette.ink, fontSize: 23, fontWeight: '700' },
+  formCard: { backgroundColor: palette.surface, borderRadius: 12, borderWidth: 1, borderColor: palette.border, padding: 16 },
+  label: { color: palette.ink, fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+  optional: { color: palette.subtle, fontWeight: '400' },
+  input: { height: 48, borderWidth: 1, borderColor: palette.border, borderRadius: 8, paddingHorizontal: 12, color: palette.ink, backgroundColor: palette.field, fontSize: 14 },
+  inputError: { borderColor: palette.danger },
+  errorText: { color: palette.dangerStrong, fontSize: 12, marginTop: 6 },
+  select: { height: 48, borderWidth: 1, borderColor: palette.border, borderRadius: 8, paddingHorizontal: 12, backgroundColor: palette.field, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selectValue: { color: palette.ink, fontSize: 14 },
+  selectPlaceholder: { color: palette.subtle, fontSize: 14 },
+  selectChevron: { color: palette.muted, fontSize: 20, marginBottom: 8 },
+  calendarIcon: { color: palette.primary, fontSize: 16 },
+  notesInput: { height: 96, borderWidth: 1, borderColor: palette.border, borderRadius: 8, paddingHorizontal: 12, paddingTop: 12, color: palette.ink, backgroundColor: palette.field, fontSize: 14 },
   attachmentButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  attachmentButton: { minHeight: 40, borderWidth: 1, borderColor: '#DDE5DD', borderRadius: 7, backgroundColor: '#FCFDFC', paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  attachmentButtonText: { color: '#345A50', fontSize: 12, fontWeight: '700' },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  cancelButton: { flex: 1, height: 52, borderRadius: 7, borderWidth: 1, borderColor: '#CCD7CF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  cancelButtonText: { color: '#4F665E', fontSize: 14, fontWeight: '700' },
-  saveButton: { flex: 1.35, height: 52, borderRadius: 7, backgroundColor: '#D8785F', alignItems: 'center', justifyContent: 'center' },
+  attachmentButton: { minHeight: 38, borderWidth: 1, borderColor: palette.border, borderRadius: 8, backgroundColor: palette.field, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  attachmentButtonText: { color: palette.primary, fontSize: 12, fontWeight: '700' },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  cancelButton: { flex: 1, height: 48, borderRadius: 9, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
+  cancelButtonText: { color: palette.muted, fontSize: 14, fontWeight: '700' },
+  saveButton: { flex: 1.35, height: 48, borderRadius: 9, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' },
   savePressed: { opacity: 0.82 },
-  saveButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(25, 51, 47, 0.28)', justifyContent: 'flex-end' },
-  categorySheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 22, paddingTop: 10, paddingBottom: 28 },
-  sheetHandle: { width: 42, height: 4, borderRadius: 2, backgroundColor: '#CBD4CC', alignSelf: 'center', marginBottom: 16 },
-  sheetTitle: { color: '#19332F', fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  categoryRow: { minHeight: 52, borderBottomWidth: 1, borderBottomColor: '#EDF1EC', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
-  categoryRowSelected: { backgroundColor: '#F1F5EF', borderRadius: 7, borderBottomWidth: 0 },
-  categoryText: { color: '#53665E', fontSize: 15 },
-  categoryTextSelected: { color: '#19332F', fontWeight: '700' },
-  categoryCheck: { color: '#54865A', fontSize: 16, fontWeight: '700' },
+  saveButtonText: { color: palette.surface, fontSize: 14, fontWeight: '700' },
+  modalBackdrop: { flex: 1, backgroundColor: palette.overlay, justifyContent: 'flex-end' },
+  categorySheet: { backgroundColor: palette.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24 },
+  sheetHandle: { width: 42, height: 4, borderRadius: 2, backgroundColor: palette.border, alignSelf: 'center', marginBottom: 14 },
+  sheetTitle: { color: palette.ink, fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  categoryRow: { minHeight: 48, borderBottomWidth: 1, borderBottomColor: palette.divider, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
+  categoryRowSelected: { backgroundColor: palette.primarySoft, borderRadius: 8, borderBottomWidth: 0 },
+  categoryText: { color: palette.muted, fontSize: 15 },
+  categoryTextSelected: { color: palette.ink, fontWeight: '700' },
+  categoryCheck: { color: palette.primary, fontSize: 16, fontWeight: '700' },
 });

@@ -175,7 +175,7 @@ export default function DashboardScreen({
         <ScrollView
           style={styles.listScroll}
           contentContainerStyle={styles.listScrollContent}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator
         >
           <View style={styles.reminderList}>
             {reminders.map((reminder) => {
@@ -185,20 +185,38 @@ export default function DashboardScreen({
                 month: 'short',
                 year: 'numeric',
               }).format(reminder.expiryDate);
+              const isOverdue = !reminder.completed && reminder.expiryDate < new Date();
+              const dateBadgeStyle = reminder.completed
+                ? styles.completedDateBadge
+                : isOverdue
+                  ? styles.overdueDateBadge
+                  : styles.upcomingDateBadge;
+              const dateTextStyle = reminder.completed
+                ? styles.completedDateText
+                : isOverdue
+                  ? styles.overdueDateText
+                  : styles.upcomingDateText;
 
               return (
                 <View key={reminder.id} style={styles.reminderItem}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: isExpanded }}
-                    accessibilityLabel={`${reminder.title}, due ${formattedDate}. ${isExpanded ? 'Collapse details' : 'Expand details'}`}
+                    accessibilityLabel={`${reminder.title}, ${reminder.category}, due ${formattedDate}. ${isExpanded ? 'Collapse details' : 'Expand details'}`}
                     onPress={() => setExpandedReminderId(isExpanded ? null : reminder.id)}
                     style={({ pressed }) => [styles.reminderSummary, pressed && styles.reminderPressed]}
                   >
-                    <Text style={styles.reminderTitle} numberOfLines={2}>
-                      {reminder.title}
-                    </Text>
-                    <Text style={styles.reminderDate}>{formattedDate}</Text>
+                    <View style={styles.reminderSummaryText}>
+                      <Text style={styles.reminderTitle} numberOfLines={2}>
+                        {reminder.title}
+                      </Text>
+                      <Text style={styles.reminderCategory} numberOfLines={1}>
+                        {reminder.category}
+                      </Text>
+                    </View>
+                    <View style={[styles.reminderDateBadge, dateBadgeStyle]}>
+                      <Text style={[styles.reminderDate, dateTextStyle]}>{formattedDate}</Text>
+                    </View>
                   </Pressable>
 
                   {isExpanded ? (
@@ -320,8 +338,9 @@ function SummaryCard({
 }) {
   return (
     <View style={styles.summaryCard}>
-      <View style={[styles.summaryIndicator, styles[`${tone}Indicator`]]} />
-      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={styles.summaryLabel} numberOfLines={1}>
+        {label}
+      </Text>
       <Text style={[styles.summaryValue, styles[`${tone}Value`]]}>{value}</Text>
     </View>
   );

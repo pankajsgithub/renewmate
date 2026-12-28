@@ -1,11 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { palette } from '../theme/colors';
 
 export default function LoadingScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="auto" />
-      <ActivityIndicator size="large" color="#345A50" />
+      <ActivityIndicator size="large" color={palette.primary} />
       <Text style={styles.message}>Loading your reminders…</Text>
     </View>
   );
@@ -14,12 +15,12 @@ export default function LoadingScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F5F7F2',
+    backgroundColor: palette.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   message: {
-    color: '#738078',
+    color: palette.muted,
     fontSize: 14,
     marginTop: 12,
   },

@@ -10,6 +10,7 @@ import {
 import { formatAttachmentSize } from '../services/reminderAttachmentUtils';
 import { openReminderAttachment } from '../services/reminderAttachments';
 import type { ReminderAttachment } from '../types/reminder';
+import { palette } from '../theme/colors';
 
 interface ReminderAttachmentListProps {
   attachments: ReminderAttachment[];
@@ -101,16 +102,16 @@ function AttachmentRow({
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 8, marginTop: 10 },
+  list: { gap: 6, marginTop: 8 },
   row: {
-    minHeight: 66,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5EBE4',
-    borderRadius: 7,
-    padding: 8,
-    backgroundColor: '#FCFDFC',
+    borderColor: palette.border,
+    borderRadius: 9,
+    padding: 7,
+    backgroundColor: palette.field,
   },
   openButton: {
     flex: 1,
@@ -120,19 +121,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pressed: { opacity: 0.72 },
-  preview: { width: 48, height: 48, borderRadius: 5, backgroundColor: '#EEF2ED' },
+  preview: { width: 44, height: 44, borderRadius: 7, backgroundColor: palette.surfaceMuted },
   fileIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 5,
-    backgroundColor: '#EEF2ED',
+    width: 44,
+    height: 44,
+    borderRadius: 7,
+    backgroundColor: palette.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fileIconText: { color: '#53756A', fontSize: 11, fontWeight: '800' },
-  details: { flex: 1, minWidth: 0, marginLeft: 10 },
-  name: { color: '#19332F', fontSize: 13, fontWeight: '600' },
-  meta: { color: '#7C8980', fontSize: 11, marginTop: 4 },
+  fileIconText: { color: palette.primary, fontSize: 11, fontWeight: '800' },
+  details: { flex: 1, minWidth: 0, marginLeft: 9 },
+  name: { color: palette.ink, fontSize: 13, fontWeight: '600' },
+  meta: { color: palette.muted, fontSize: 11, marginTop: 3 },
   removeButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  removeText: { color: '#C76D55', fontSize: 12, fontWeight: '700' },
+  removeText: { color: palette.danger, fontSize: 12, fontWeight: '700' },
 });
