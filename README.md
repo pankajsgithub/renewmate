@@ -1,13 +1,16 @@
-# RenewMate
+# Yaadly
 
-RenewMate is a simple Android-first mobile app for tracking expiry dates and renewal reminders.
+**Never miss what matters.**
 
-## Planned features
+Yaadly is an Android-first personal reminder app for keeping track of important dates, renewals, subscriptions, and supporting documents — all stored locally on your device.
 
-- Track vehicle insurance, PUC, driving licence, servicing, health insurance, and custom reminders.
-- View upcoming and overdue renewals.
-- Store reminders locally on the device.
-- Schedule local notifications 30, 15, 7, 3, and 1 day before an expiry date.
+## Features
+
+- Track vehicle insurance, PUC, driving licence, servicing, health insurance, subscriptions, and custom reminders.
+- View upcoming and overdue reminders.
+- Schedule local notifications 30, 15, 7, 3, and 1 day before an important date.
+- Attach photos from the camera or gallery, and PDF documents.
+- Keep reminder data and attachments on the device.
 
 ## Tech stack
 
@@ -24,13 +27,13 @@ No backend is required for the first version.
 2. Create the Expo TypeScript app using the official blank TypeScript template:
 
    ```bash
-   npx create-expo-app@latest RenewMate --template blank-typescript
+   npx create-expo-app@latest Yaadly --template blank-typescript
    ```
 
 3. Enter the project directory and install the app dependencies:
 
    ```bash
-   cd RenewMate
+   cd Yaadly
    npx expo install expo-notifications @react-native-async-storage/async-storage @react-native-community/datetimepicker
    ```
 
